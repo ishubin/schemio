@@ -73,7 +73,7 @@ function updateEditBoxWorldPivot(editBox) {
 }
 
 class EditBoxState extends SubState {
-    constructor(parentState, name, editBox, x, y, mx, my) {
+    constructor(parentState, name, x, y, mx, my) {
         super(parentState, name);
         this.originalPoint = { x, y, mx, my };
 
@@ -81,22 +81,34 @@ class EditBoxState extends SubState {
         this.schemeContainer = parentState.schemeContainer;
 
         /** @type {EditBox} */
-        this.editBox = editBox;
-        this.editBoxOriginalArea = utils.clone(editBox.area);
-        this.boxPointsForSnapping = this.generateBoxPointsForSnapping(editBox);
+        this.editBoxOriginalArea = utils.clone(this.schemeContainer.editBox.area);
+        this.boxPointsForSnapping = this.generateBoxPointsForSnapping(this.schemeContainer.editBox);
         this.modificationContextId = shortid.generate();
+    }
+
+    /**
+     *
+     * @param {function(EditBox)} callback
+     */
+    withEditBox(callback) {
+        if (this.schemeContainer.editBox) {
+            callback(this.schemeContainer.editBox);
+        }
     }
 
     mouseUp(x, y, mx, my, object, event) {
         StoreUtils.clearItemSnappers(this.store);
 
-        if (this.editBox && this.editBox.connectorPoints.length > 0) {
-            const context = {
-                ...DEFAULT_ITEM_MODIFICATION_CONTEXT,
-                id: this.modificationContextId
-            };
-            this.schemeContainer.updateEditBoxItems(this.editBox, IS_NOT_SOFT, context, this.getUpdatePrecision());
-        }
+        this.withEditBox(editBox => {
+            if (editBox.connectorPoints.length > 0) {
+                const context = {
+                    ...DEFAULT_ITEM_MODIFICATION_CONTEXT,
+                    id: this.modificationContextId
+                };
+                this.schemeContainer.updateEditBoxItems(editBox, IS_NOT_SOFT, context, this.getUpdatePrecision());
+            }
+        });
+
 
         this.schemeContainer.reindexItems();
         this.schemeContainer.updateEditBox();
@@ -181,7 +193,9 @@ class DragControlPointState extends SubState {
                 ...ITEM_MODIFICATION_CONTEXT_CONTROL_POINT,
                 itemId: this.itemId,
             };
-            this.schemeContainer.updateEditBoxItems(this.schemeContainer.editBox, IS_NOT_SOFT, context, this.getUpdatePrecision());
+            if (this.schemeContainer.editBox) {
+                this.schemeContainer.updateEditBoxItems(this.schemeContainer.editBox, IS_NOT_SOFT, context, this.getUpdatePrecision());
+            }
             this.schemeContainer.reindexItems();
             this.schemeContainer.updateEditBox();
             StoreUtils.setItemControlPoints(this.store, item);
@@ -333,8 +347,8 @@ class DragControlPointState extends SubState {
         }
 
         let excludedIds = null
-        if (this.editBox) {
-            excludedIds = this.editBox.itemIds;
+        if (this.schemeContainer.editBox) {
+            excludedIds = this.schemeContainer.editBox.itemIds;
         } else {
             excludedIds = new Set();
             excludedIds.add(item.id);
@@ -430,11 +444,11 @@ class DragControlPointState extends SubState {
 }
 
 class DragPivotEditBoxState extends EditBoxState {
-    constructor(parentState, editBox, x, y, mx, my) {
-        super(parentState, 'drag-pivot-edit-box', editBox, x, y, mx, my);
+    constructor(parentState, x, y, mx, my) {
+        super(parentState, 'drag-pivot-edit-box', x, y, mx, my);
         this.oldPivotPoint = {
-            x: editBox.pivotPoint.x,
-            y: editBox.pivotPoint.y,
+            x: this.schemeContainer.editBox.pivotPoint.x,
+            y: this.schemeContainer.editBox.pivotPoint.y,
         };
     }
 
@@ -444,33 +458,33 @@ class DragPivotEditBoxState extends EditBoxState {
             return;
         }
 
-        if (!this.editBox) {
-            return;
-        }
+        this.withEditBox(editBox => {
+            if (editBox.area.w === 0 || editBox.area.h === 0) {
+                return;
+            }
+            const localPoint = myMath.localPointInArea(x, y, editBox.area);
+            const localOriginalPoint = myMath.localPointInArea(this.originalPoint.x, this.originalPoint.y, editBox.area);
 
-        if (this.editBox.area.w === 0 || this.editBox.area.h === 0) {
-            return;
-        }
-        const localPoint = myMath.localPointInArea(x, y, this.editBox.area);
-        const localOriginalPoint = myMath.localPointInArea(this.originalPoint.x, this.originalPoint.y, this.editBox.area);
+            editBox.pivotPoint.x = myMath.clamp(this.oldPivotPoint.x + (localPoint.x - localOriginalPoint.x) / editBox.area.w, 0, 1);
+            editBox.pivotPoint.y = myMath.clamp(this.oldPivotPoint.y + (localPoint.y - localOriginalPoint.y) / editBox.area.h, 0, 1);
 
-        this.editBox.pivotPoint.x = myMath.clamp(this.oldPivotPoint.x + (localPoint.x - localOriginalPoint.x) / this.editBox.area.w, 0, 1);
-        this.editBox.pivotPoint.y = myMath.clamp(this.oldPivotPoint.y + (localPoint.y - localOriginalPoint.y) / this.editBox.area.h, 0, 1);
-
-        this.editBox.updateKey += 1;
-        updateEditBoxWorldPivot(this.editBox);
+            editBox.updateKey += 1;
+            updateEditBoxWorldPivot(editBox);
+        });
     }
 
     mouseUp(x, y, mx, my, object, event) {
-        if (this.editBox.items.length === 1) {
-            this.editBox.items[0].area.px = this.editBox.pivotPoint.x;
-            this.editBox.items[0].area.py = this.editBox.pivotPoint.y;
-            const context = {
-                ...ITEM_MODIFICATION_CONTEXT_MOVED,
-                itemId: this.editBox.items[0].id,
-            };
-            this.schemeContainer.updateEditBoxItems(this.editBox, IS_NOT_SOFT, context, this.getUpdatePrecision());
-        }
+        this.withEditBox(editBox => {
+            if (editBox.items.length === 1) {
+                editBox.items[0].area.px = editBox.pivotPoint.x;
+                editBox.items[0].area.py = editBox.pivotPoint.y;
+                const context = {
+                    ...ITEM_MODIFICATION_CONTEXT_MOVED,
+                    itemId: editBox.items[0].id,
+                };
+                this.schemeContainer.updateEditBoxItems(editBox, IS_NOT_SOFT, context, this.getUpdatePrecision());
+            }
+        });
 
         super.mouseUp(x, y, mx, my, object, event);
     }
@@ -487,9 +501,11 @@ class ResizeEditBoxState extends EditBoxState {
      * @param {*} mx
      * @param {*} my
      */
-    constructor(parentState, editBox, draggerEdges, x, y, mx, my) {
-        super(parentState, 'resize-edit-box', editBox, x, y, mx, my);
+    constructor(parentState, draggerEdges, x, y, mx, my) {
+        super(parentState, 'resize-edit-box', x, y, mx, my);
         this.draggerEdges = draggerEdges
+
+        const editBox = this.schemeContainer.editBox;
 
         let ratio = 0;
         if (!myMath.tooSmall(editBox.area.h)) {
@@ -513,50 +529,52 @@ class ResizeEditBoxState extends EditBoxState {
             return;
         }
 
-        if (this.editBox && this.editBox.locked) {
-            return;
-        }
+        this.withEditBox(editBox => {
+            if (editBox.locked) {
+                return;
+            }
 
-        const lockedRatio = event.metaKey || event.ctrlKey ? this.originalRatio : 0;
+            const lockedRatio = event.metaKey || event.ctrlKey ? this.originalRatio : 0;
 
-        dragEditBoxByDragger(
-            this.editBox,
-            this.editBoxOriginalArea,
-            this.originalPoint,
-            this.store,
-            this,
-            x, y,
-            this.draggerEdges,
-            lockedRatio);
+            dragEditBoxByDragger(
+                editBox,
+                this.editBoxOriginalArea,
+                this.originalPoint,
+                this.store,
+                this,
+                x, y,
+                this.draggerEdges,
+                lockedRatio);
 
-        this.schemeContainer.updateEditBoxItems(this.editBox, IS_SOFT, {
-            moved: false,
-            rotated: false,
-            resized: true,
-            id: this.modificationContextId
-        }, this.getUpdatePrecision());
-        this.editBox.updateKey += 1;
+            this.schemeContainer.updateEditBoxItems(editBox, IS_SOFT, {
+                moved: false,
+                rotated: false,
+                resized: true,
+                id: this.modificationContextId
+            }, this.getUpdatePrecision());
+            editBox.updateKey += 1;
 
-        if (this.editBox.items.length === 1) {
-            // perhaps this should be optimized to only update the control points so it doesn't re-create the same array of control points
-            // But setting it from scratch is safer
-            StoreUtils.setItemControlPoints(this.store, this.editBox.items[0]);
-        }
-        this.schemeContainer.updateEditBoxConnectorPoints();
-        updateEditBoxWorldPivot(this.editBox);
+            if (editBox.items.length === 1) {
+                // perhaps this should be optimized to only update the control points so it doesn't re-create the same array of control points
+                // But setting it from scratch is safer
+                StoreUtils.setItemControlPoints(this.store, editBox.items[0]);
+            }
+            this.schemeContainer.updateEditBoxConnectorPoints();
+            updateEditBoxWorldPivot(editBox);
 
-        if (this.editBox.templateItemRoot && this.template && this.editBox.templateItemRoot.args && this.editBox.templateItemRoot.args.templateArgs) {
-            const item = this.editBox.templateItemRoot;
-            this.schemeContainer.regenerateTemplatedItem(item, this.template, item.args.templateArgs, item.area.w, item.area.h);
-            traverseItems([item], item => EditorEventBus.item.changed.specific.$emit(this.editorId, item.id));
-        }
+            if (editBox.templateItemRoot && this.template && editBox.templateItemRoot.args && editBox.templateItemRoot.args.templateArgs) {
+                const item = editBox.templateItemRoot;
+                this.schemeContainer.regenerateTemplatedItem(item, this.template, item.args.templateArgs, item.area.w, item.area.h);
+                traverseItems([item], item => EditorEventBus.item.changed.specific.$emit(this.editorId, item.id));
+            }
+        });
     }
 }
 
 
 class RotateEditBoxState extends EditBoxState {
-    constructor(parentState, editBox, x, y, mx, my) {
-        super(parentState, 'rotate-edit-box', editBox, x, y, mx, my);
+    constructor(parentState, x, y, mx, my) {
+        super(parentState, 'rotate-edit-box', x, y, mx, my);
     }
 
     mouseMove(x, y, mx, my, object, event) {
@@ -565,31 +583,33 @@ class RotateEditBoxState extends EditBoxState {
             return;
         }
 
-        if (this.editBox && this.editBox.locked) {
-            return;
-        }
+        this.withEditBox(editBox => {
+            if (editBox.locked) {
+                return;
+            }
 
-        const area = this.editBoxOriginalArea;
+            const area = this.editBoxOriginalArea;
 
-        const pivotPoint = myMath.worldPointInArea(area.w * this.editBox.pivotPoint.x, area.h * this.editBox.pivotPoint.y, area);
-        const angleDegrees = this.calculateRotatedAngle(x, y, this.originalPoint.x, this.originalPoint.y, pivotPoint.x, pivotPoint.y, event);
-        const angle = angleDegrees * Math.PI / 180;
+            const pivotPoint = myMath.worldPointInArea(area.w * editBox.pivotPoint.x, area.h * editBox.pivotPoint.y, area);
+            const angleDegrees = this.calculateRotatedAngle(x, y, this.originalPoint.x, this.originalPoint.y, pivotPoint.x, pivotPoint.y, event);
+            const angle = angleDegrees * Math.PI / 180;
 
-        const np = myMath.calculateRotationOffsetForSameCenter(this.editBoxOriginalArea.x, this.editBoxOriginalArea.y, pivotPoint.x, pivotPoint.y, angle);
-        this.editBox.area.x = np.x;
-        this.editBox.area.y = np.y;
-        this.editBox.area.r = area.r + angleDegrees;
+            const np = myMath.calculateRotationOffsetForSameCenter(this.editBoxOriginalArea.x, this.editBoxOriginalArea.y, pivotPoint.x, pivotPoint.y, angle);
+            editBox.area.x = np.x;
+            editBox.area.y = np.y;
+            editBox.area.r = area.r + angleDegrees;
 
-        this.schemeContainer.updateEditBoxItems(this.editBox, IS_SOFT, {
-            id: this.modificationContextId,
-            moved: false,
-            rotated: true,
-            resized: false
-        }, this.getUpdatePrecision());
+            this.schemeContainer.updateEditBoxItems(editBox, IS_SOFT, {
+                id: this.modificationContextId,
+                moved: false,
+                rotated: true,
+                resized: false
+            }, this.getUpdatePrecision());
 
-        this.schemeContainer.updateEditBoxConnectorPoints();
+            this.schemeContainer.updateEditBoxConnectorPoints();
 
-        log.info('Rotated multi item edit box', this.editBox);
+            log.info('Rotated multi item edit box', editBox);
+        });
     }
 
     /**
@@ -635,8 +655,8 @@ class RotateEditBoxState extends EditBoxState {
 
 class DragEditBoxState extends EditBoxState {
 
-    constructor(parentState, editBox, x, y, mx, my) {
-        super(parentState, 'drag-edit-box', editBox, x, y, mx, my);
+    constructor(parentState, x, y, mx, my) {
+        super(parentState, 'drag-edit-box', x, y, mx, my);
         this.proposedItemForMounting = null;
         this.proposedToRemountToRoot = false;
     }
@@ -644,106 +664,111 @@ class DragEditBoxState extends EditBoxState {
     mouseMove(x, y, mx, my, object, event) {
         StoreUtils.clearItemSnappers(this.store);
 
-        if (!this.editBox) {
+        if (!this.schemeContainer.editBox) {
             this.migrateToPreviousSubState();
             return;
         }
 
-        if (this.editBox.locked) {
-            return;
-        }
-
-        if (event.buttons === 0) {
-            this.mouseUp(x, y, mx, my, object, event);
-            return;
-        }
-
-        const preSnapDx = x - this.originalPoint.x;
-        const preSnapDy = y - this.originalPoint.y;
-
-        StoreUtils.clearItemSnappers(this.store);
-        const snapResult = this.snapPoints(this.boxPointsForSnapping, this.editBox.itemIds, preSnapDx, preSnapDy);
-
-        this.editBox.area.x = this.editBoxOriginalArea.x + snapResult.dx;
-        this.editBox.area.y = this.editBoxOriginalArea.y + snapResult.dy;
-
-        this.schemeContainer.updateEditBoxItems(this.editBox, IS_SOFT, ITEM_MODIFICATION_CONTEXT_MOVED, this.getUpdatePrecision());
-
-        // Fixing bug #392 where connector outline is rendered stale while connector itself gets readjusted
-        if (this.editBox.items.length === 1 && this.editBox.items[0].shape === 'connector') {
-            StoreUtils.setItemControlPoints(this.store, this.editBox.items[0]);
-            StoreUtils.setSelectedConnector(this.store, this.editBox.items[0]);
-        }
-
-        // checking if it can fit into another item
-        if (this.store.state.autoRemount && !this.parentState.isRecording && this.editBox.items.length > 0) {
-            // we don't want to propose to remount a part of template, only if it is a template root
-            let areAllItemsTemplated = true;
-            for (let i = 0; i < this.editBox.items.length && areAllItemsTemplated; i++) {
-                const item = this.editBox.items[i];
-                if ((item.args && item.args.templateRef) || !item.meta || !item.meta.templateRootId) {
-                    areAllItemsTemplated = false;
-                }
+        this.withEditBox(editBox => {
+            if (editBox.locked) {
+                return;
             }
 
-            if (!areAllItemsTemplated) {
-                const fakeItem = {meta: {}, area: this.editBox.area};
-                this.proposedItemForMounting = this.schemeContainer.findItemSuitableForParent(fakeItem, 0.5, item => {
-                    if (this.editBox.itemIds.has(item.id)) {
-                        return false;
-                    }
+            if (event.buttons === 0) {
+                this.mouseUp(x, y, mx, my, object, event);
+                return;
+            }
 
-                    const editBoxItemIds = Array.from(this.editBox.itemIds);
-                    if (editBoxItemIds.findIndex(potentialAncestorId => isItemDescendantOf(item, potentialAncestorId)) >= 0) {
-                        return false;
-                    }
+            const preSnapDx = x - this.originalPoint.x;
+            const preSnapDy = y - this.originalPoint.y;
 
-                    for (let i = 0; i < editBoxItemIds.length; i++) {
-                        if (this.schemeContainer.hasDependencyOnItem(editBoxItemIds[i], item.id)) {
+            StoreUtils.clearItemSnappers(this.store);
+            const snapResult = this.snapPoints(this.boxPointsForSnapping, editBox.itemIds, preSnapDx, preSnapDy);
+
+            editBox.area.x = this.editBoxOriginalArea.x + snapResult.dx;
+            editBox.area.y = this.editBoxOriginalArea.y + snapResult.dy;
+
+            this.schemeContainer.updateEditBoxItems(editBox, IS_SOFT, ITEM_MODIFICATION_CONTEXT_MOVED, this.getUpdatePrecision());
+
+            // Fixing bug #392 where connector outline is rendered stale while connector itself gets readjusted
+            if (editBox.items.length === 1 && editBox.items[0].shape === 'connector') {
+                StoreUtils.setItemControlPoints(this.store, editBox.items[0]);
+                StoreUtils.setSelectedConnector(this.store, editBox.items[0]);
+            }
+
+            // checking if it can fit into another item
+            if (this.store.state.autoRemount && !this.parentState.isRecording && editBox.items.length > 0) {
+                // we don't want to propose to remount a part of template, only if it is a template root
+                let areAllItemsTemplated = true;
+                for (let i = 0; i < editBox.items.length && areAllItemsTemplated; i++) {
+                    const item = editBox.items[i];
+                    if ((item.args && item.args.templateRef) || !item.meta || !item.meta.templateRootId) {
+                        areAllItemsTemplated = false;
+                    }
+                }
+
+                if (!areAllItemsTemplated) {
+                    const fakeItem = {meta: {}, area: editBox.area};
+                    this.proposedItemForMounting = this.schemeContainer.findItemSuitableForParent(fakeItem, 0.5, item => {
+                        if (editBox.itemIds.has(item.id)) {
                             return false;
                         }
-                    }
-                    return true;
-                });
+
+                        const editBoxItemIds = Array.from(editBox.itemIds);
+                        if (editBoxItemIds.findIndex(potentialAncestorId => isItemDescendantOf(item, potentialAncestorId)) >= 0) {
+                            return false;
+                        }
+
+                        for (let i = 0; i < editBoxItemIds.length; i++) {
+                            if (this.schemeContainer.hasDependencyOnItem(editBoxItemIds[i], item.id)) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    });
+                }
+            } else {
+                this.proposedItemForMounting = null;
             }
-        } else {
-            this.proposedItemForMounting = null;
-        }
 
-        if (this.proposedItemForMounting) {
-            this.listener.onItemsHighlighted({itemIds: [this.proposedItemForMounting.id], showPins: false});
-            this.proposedToRemountToRoot = false;
-        } else {
-            this.listener.onItemsHighlighted({itemIds: [], showPins: false});
-            this.proposedToRemountToRoot = true;
-        }
+            if (this.proposedItemForMounting) {
+                this.listener.onItemsHighlighted({itemIds: [this.proposedItemForMounting.id], showPins: false});
+                this.proposedToRemountToRoot = false;
+            } else {
+                this.listener.onItemsHighlighted({itemIds: [], showPins: false});
+                this.proposedToRemountToRoot = true;
+            }
 
-        this.schemeContainer.updateEditBoxConnectorPoints();
-        updateEditBoxWorldPivot(this.editBox);
+            this.schemeContainer.updateEditBoxConnectorPoints();
+            updateEditBoxWorldPivot(editBox);
+        });
     }
 
     mouseUp(x, y, mx, my, object, event) {
         this.listener.onItemsHighlighted({itemIds: [], showPins: false});
         super.mouseUp(x, y, mx, my, object, event);
 
-        this.schemeContainer.updateEditBoxItems(this.editBox, IS_NOT_SOFT, ITEM_MODIFICATION_CONTEXT_MOVED, this.getUpdatePrecision());
+        this.withEditBox(editBox => {
+            this.schemeContainer.updateEditBoxItems(editBox, IS_NOT_SOFT, ITEM_MODIFICATION_CONTEXT_MOVED, this.getUpdatePrecision());
 
-        if (!this.store.state.autoRemount || this.parentState.isRecording) {
-            return;
-        }
-        const isPartOfTemplateButNotRoot = (item) => {
-            return item.meta && item.meta.templated && item.meta.templateRootId && item.args && !item.args.templateRef;
-        };
-        const items = this.editBox.items.filter(item => !item.locked && !isPartOfTemplateButNotRoot(item));
-        if (items.length === 0) {
-            return;
-        }
-        if (this.editBox && this.proposedItemForMounting) {
-            // it should remount all items in multi item edit box into the new proposed parent
-            this.remountItems(items, this.proposedItemForMounting);
-        } else if (this.editBox && this.proposedToRemountToRoot) {
-            this.remountItems(items);
-        }
+            if (!this.store.state.autoRemount || this.parentState.isRecording) {
+                return;
+            }
+            const isPartOfTemplateButNotRoot = (item) => {
+                return item.meta && item.meta.templated && item.meta.templateRootId && item.args && !item.args.templateRef;
+            };
+            const items = editBox.items.filter(item => !item.locked && !isPartOfTemplateButNotRoot(item));
+            if (items.length === 0) {
+                return;
+            }
+            if (this.proposedItemForMounting) {
+                // it should remount all items in multi item edit box into the new proposed parent
+                this.remountItems(items, this.proposedItemForMounting);
+            } else if (this.proposedToRemountToRoot) {
+                this.remountItems(items);
+            }
+        });
+
     }
 
     remountItems(items, parentItem) {
@@ -966,19 +991,19 @@ class IdleState extends SubState {
     mouseMove(x, y, mx, my, object, event) {
         if (this.clickedObject) {
             if ((this.clickedObject.type === 'item' || this.clickedObject.type === ObjectTypes.ITEM_DETAILS_MARKER || this.clickedObject.type === 'edit-box') && this.schemeContainer.editBox) {
-                this.migrate(new DragEditBoxState(this.parentState, this.schemeContainer.editBox, x, y, mx, my));
+                this.migrate(new DragEditBoxState(this.parentState, x, y, mx, my));
                 this.reset();
                 return;
             } else if (this.clickedObject.type === ObjectTypes.EDIT_BOX_ROTATIONAL_DRAGGER) {
-                this.migrate(new RotateEditBoxState(this.parentState, this.schemeContainer.editBox, x, y, mx, my));
+                this.migrate(new RotateEditBoxState(this.parentState, x, y, mx, my));
                 this.reset();
                 return;
             } else if (this.clickedObject.type === ObjectTypes.EDIT_BOX_RESIZE_DRAGGER) {
-                this.migrate(new ResizeEditBoxState(this.parentState, this.schemeContainer.editBox, this.clickedObject.draggerEdges, x, y, mx, my));
+                this.migrate(new ResizeEditBoxState(this.parentState, this.clickedObject.draggerEdges, x, y, mx, my));
                 this.reset();
                 return;
             } else if (this.clickedObject.type === ObjectTypes.EDIT_BOX_PIVOT_DRAGGER) {
-                this.migrate(new DragPivotEditBoxState(this.parentState, this.schemeContainer.editBox, x, y, mx, my));
+                this.migrate(new DragPivotEditBoxState(this.parentState, x, y, mx, my));
                 this.reset();
                 return;
             } else if (this.clickedObject.type === ObjectTypes.CONTROL_POINT) {
