@@ -189,6 +189,24 @@ const EditorEventBus = {
                 }
             },
         },
+        // modified event is emited when user edits the item, either via edit box or by making changes in item properties,
+        // quick helper panel or floating panel. This is primarily used for the collaborative editor for intercepting
+        // user triggered modifications events.
+        modified: {
+            any: {
+                $on: (editorId, callback) => $on(editorId, 'any-item-modified', [], callback),
+                $off: (editorId, callback) => $off(editorId, 'any-item-modified', [], callback),
+                $emit: (editorId, itemId, ...properties) => $emit(editorId, 'any-item-modified', [], itemId, ...properties),
+            },
+            specific: {
+                $on: (editorId, itemId, callback) => $on(editorId, 'item-modified', [itemId], callback),
+                $off: (editorId, itemId, callback) => $off(editorId, 'item-modified', [itemId], callback),
+                $emit: (editorId, itemId, ...properties) => {
+                    EditorEventBus.item.modified.any.$emit(editorId, itemId, ...properties);
+                    $emit(editorId, 'item-modified', [itemId], itemId, ...properties);
+                }
+            },
+        },
         linksShowRequested: {
             $on: (editorId, callback) => $on(editorId, 'item-links-show-requested', [], callback),
             $off: (editorId, callback) => $off(editorId, 'item-links-show-requested', [], callback),

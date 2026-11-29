@@ -1,51 +1,53 @@
 <template>
     <div>
-        <div class="row">
-            <div class="col-1 padded">
-                <NumberTextfield :value="item.shapeProps.columns" :min="1" :max="100" name="Columns"
-                    @changed="$emit('shape-prop-changed', 'columns', 'number', $event)"/>
+        <template v-if="item">
+            <div class="row">
+                <div class="col-1 padded">
+                    <NumberTextfield :value="item.shapeProps.columns" :min="1" :max="100" name="Columns"
+                        @changed="$emit('shape-prop-changed', 'columns', 'number', $event)"/>
+                </div>
+                <div class="col-1 padded">
+                    <NumberTextfield :value="item.shapeProps.rows" :min="1" :max="100" name="Rows"
+                        @changed="$emit('shape-prop-changed', 'rows', 'number', $event)"/>
+                </div>
             </div>
-            <div class="col-1 padded">
-                <NumberTextfield :value="item.shapeProps.rows" :min="1" :max="100" name="Rows"
-                    @changed="$emit('shape-prop-changed', 'rows', 'number', $event)"/>
+            <div class="row">
+                <div class="col-1 padded" title="Fill">
+                    <AdvancedColorEditor :editorId="editorId" :value="item.shapeProps.fill" :disabled="false" @changed="$emit('shape-prop-changed', 'fill', 'advanced-color', $event)" />
+                </div>
+                <div class="col-1 padded" title="Secondary fill">
+                    <AdvancedColorEditor :editorId="editorId" :value="item.shapeProps.rowSecondaryFill" :disabled="!item.shapeProps.oddEvenFill" @changed="$emit('shape-prop-changed', 'rowSecondaryFill', 'advanced-color', $event)" />
+                </div>
+                <div class="col-1 padded" title="Header fill">
+                    <AdvancedColorEditor :editorId="editorId" :value="item.shapeProps.headerFill" :disabled="item.shapeProps.header === 'none'" @changed="$emit('shape-prop-changed', 'headerFill', 'advanced-color', $event)" />
+                </div>
+                <div class="col-1 padded" title="Stroke color">
+                    <ColorPicker :editorId="editorId" :color="item.shapeProps.stroke" :disabled="item.shapeProps.tableStyle === 'flat'" @changed="$emit('shape-prop-changed', 'stroke', 'color', $event)"/>
+                </div>
             </div>
-        </div>
-        <div class="row">
-            <div class="col-1 padded" title="Fill">
-                <AdvancedColorEditor :editorId="editorId" :value="item.shapeProps.fill" :disabled="false" @changed="$emit('shape-prop-changed', 'fill', 'advanced-color', $event)" />
+            <div class="row">
+                <div class="col-1 padded">
+                    <NumberTextfield :value="item.shapeProps.strokeSize" :min="1" :max="100" name="Stroke size"
+                        :disabled="item.shapeProps.tableStyle === 'flat'"
+                        @changed="$emit('shape-prop-changed', 'strokeSize', 'number', $event)"/>
+                </div>
             </div>
-            <div class="col-1 padded" title="Secondary fill">
-                <AdvancedColorEditor :editorId="editorId" :value="item.shapeProps.rowSecondaryFill" :disabled="!item.shapeProps.oddEvenFill" @changed="$emit('shape-prop-changed', 'rowSecondaryFill', 'advanced-color', $event)" />
-            </div>
-            <div class="col-1 padded" title="Header fill">
-                <AdvancedColorEditor :editorId="editorId" :value="item.shapeProps.headerFill" :disabled="item.shapeProps.header === 'none'" @changed="$emit('shape-prop-changed', 'headerFill', 'advanced-color', $event)" />
-            </div>
-            <div class="col-1 padded" title="Stroke color">
-                <ColorPicker :editorId="editorId" :color="item.shapeProps.stroke" :disabled="item.shapeProps.style === 'flat'" @changed="$emit('shape-prop-changed', 'stroke', 'color', $event)"/>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-1 padded">
-                <NumberTextfield :value="item.shapeProps.strokeSize" :min="1" :max="100" name="Stroke size"
-                    :disabled="item.shapeProps.style === 'flat'"
-                    @changed="$emit('shape-prop-changed', 'strokeSize', 'number', $event)"/>
-            </div>
-        </div>
 
-        <div class="hint hint-small text-centered">
-                Choose table style
-        </div>
+            <div class="hint hint-small text-centered">
+                    Choose table style
+            </div>
 
-        <div v-for="tableStyle in tableStyles" class="toggle-button" @click="applyTableStyle(tableStyle)">
-            <svg :width="`${tableStyle.iconWidth}px`" :height="`${tableStyle.iconHeight}px`">
-                <g transform="translate(3,3)">
-                    <rect v-for="cell in tableStyle.cells" :x="cell.x" :y="cell.y" :width="cell.w" :height="cell.h" :fill="cell.color" stroke="none"/>
-                    <line v-for="line in tableStyle.gridLines" :x1="line.x1" :y1="line.y1" :x2="line.x2" :y2="line.y2" stroke="#aaaaaa"/>
-                </g>
-            </svg>
-        </div>
+            <div v-for="tableStyle in tableStyles" class="toggle-button" @click="applyTableStyle(tableStyle)">
+                <svg :width="`${tableStyle.iconWidth}px`" :height="`${tableStyle.iconHeight}px`">
+                    <g transform="translate(3,3)">
+                        <rect v-for="cell in tableStyle.cells" :x="cell.x" :y="cell.y" :width="cell.w" :height="cell.h" :fill="cell.color" stroke="none"/>
+                        <line v-for="line in tableStyle.gridLines" :x1="line.x1" :y1="line.y1" :x2="line.x2" :y2="line.y2" stroke="#aaaaaa"/>
+                    </g>
+                </svg>
+            </div>
 
-        <div style="clear: both;"> </div>
+            <div style="clear: both;"> </div>
+        </template>
     </div>
 </template>
 
@@ -59,7 +61,7 @@ import {forEach} from '../../../../collections';
 const tableStyles = [{
     name: 'Standard',
     shapeProps: {
-        style: 'simple',
+        tableStyle: 'simple',
         oddEvenFill: false,
         header: 'none',
         cutCorner: false,
@@ -67,7 +69,7 @@ const tableStyles = [{
 }, {
     name: 'Flat',
     shapeProps: {
-        style: 'flat',
+        tableStyle: 'flat',
         oddEvenFill: false,
         header: 'none',
         cutCorner: false,
@@ -75,7 +77,7 @@ const tableStyles = [{
 },{
     name: 'Standard with header',
     shapeProps: {
-        style: 'simple',
+        tableStyle: 'simple',
         oddEvenFill: false,
         header: 'columns',
         cutCorner: false,
@@ -83,7 +85,7 @@ const tableStyles = [{
 }, {
     name: 'Flat with header',
     shapeProps: {
-        style: 'flat',
+        tableStyle: 'flat',
         oddEvenFill: false,
         header: 'columns',
         cutCorner: false,
@@ -91,7 +93,7 @@ const tableStyles = [{
 },{
     name: 'Standard with vertical header',
     shapeProps: {
-        style: 'simple',
+        tableStyle: 'simple',
         oddEvenFill: false,
         header: 'rows',
         cutCorner: false,
@@ -99,7 +101,7 @@ const tableStyles = [{
 }, {
     name: 'Flat with vertical header',
     shapeProps: {
-        style: 'flat',
+        tableStyle: 'flat',
         oddEvenFill: false,
         header: 'rows',
         cutCorner: false,
@@ -107,7 +109,7 @@ const tableStyles = [{
 },{
     name: 'Standard with header, odd/even',
     shapeProps: {
-        style: 'simple',
+        tableStyle: 'simple',
         oddEvenFill: true,
         header: 'columns',
         cutCorner: false,
@@ -115,7 +117,7 @@ const tableStyles = [{
 }, {
     name: 'Flat with header, odd/even rows',
     shapeProps: {
-        style: 'flat',
+        tableStyle: 'flat',
         oddEvenFill: true,
         header: 'columns',
         cutCorner: false,
@@ -123,7 +125,7 @@ const tableStyles = [{
 },{
     name: 'Standard with both headers',
     shapeProps: {
-        style: 'simple',
+        tableStyle: 'simple',
         oddEvenFill: false,
         header: 'both',
         cutCorner: false,
@@ -131,7 +133,7 @@ const tableStyles = [{
 }, {
     name: 'Flat with both headers',
     shapeProps: {
-        style: 'flat',
+        tableStyle: 'flat',
         oddEvenFill: false,
         header: 'both',
         cutCorner: false,
@@ -139,7 +141,7 @@ const tableStyles = [{
 },{
     name: 'Standard with both headers, no corner',
     shapeProps: {
-        style: 'simple',
+        tableStyle: 'simple',
         oddEvenFill: false,
         header: 'both',
         cutCorner: true,
@@ -147,7 +149,7 @@ const tableStyles = [{
 }, {
     name: 'Flat with both headers, no corner',
     shapeProps: {
-        style: 'flat',
+        tableStyle: 'flat',
         oddEvenFill: false,
         header: 'both',
         cutCorner: true,
@@ -162,15 +164,15 @@ tableStyles.forEach(style => {
     style.cells = [];
     const h = 12;
     const w = 20;
-    const pad = style.shapeProps.style === 'simple' ? 0 : 1;
+    const pad = style.shapeProps.tableStyle === 'simple' ? 0 : 1;
     const rows = 4;
     const cols = 3;
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
             const cell = {
                 color: basicColor,
-                margin: style.shapeProps.style === 'simple' ? 0 : 2,
-                hasBorder: style.shapeProps.style === 'simple',
+                margin: style.shapeProps.tableStyle === 'simple' ? 0 : 2,
+                hasBorder: style.shapeProps.tableStyle === 'simple',
 
                 x: col * w + pad,
                 w: w - 2* pad,
@@ -194,7 +196,7 @@ tableStyles.forEach(style => {
         }
     }
     style.gridLines = [];
-    if (style.shapeProps.style === 'simple') {
+    if (style.shapeProps.tableStyle === 'simple') {
         for (let row = 0; row <= rows; row++) {
             style.gridLines.push({
                 x1: style.shapeProps.cutCorner && row === 0 ? w : 0,
@@ -219,25 +221,29 @@ tableStyles.forEach(style => {
 
 export default {
     props: {
-        editorId: {type: String, required: true},
-        item: {type: Object},
-        refreshKey: {type: String}
+        editorId       : {type: String, required: true},
+        itemId         : {type: String, required: true},
+        schemeContainer: {type: Object, required: true},
+        refreshKey     : {type: String}
     },
 
     components: {NumberTextfield, ColorPicker, AdvancedColorEditor},
     data() {
+        const item = this.schemeContainer.findItemById(this.itemId);
         return {
-            tableStyles
+            tableStyles,
+            item
         }
     },
 
     methods: {
         applyTableStyle(tableStyle) {
-            forEach(tableStyle.shapeProps, (value, name) => {
-                this.item.shapeProps[name] = value;
+            this.schemeContainer.withItem(this.itemId, item => {
+                forEach(tableStyle.shapeProps, (value, name) => {
+                    item.shapeProps[name] = value;
+                });
+                this.$emit('item-updated');
             });
-
-            this.$emit('item-mutated');
         }
     },
 

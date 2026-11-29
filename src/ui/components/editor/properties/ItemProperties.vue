@@ -97,10 +97,11 @@
                         :key="`shape-properties-editor-${item.shape}-${item.id}`"
                         :is="shapeComponent.editorProps.shapePropsEditor.component"
                         :editorId="editorId"
-                        :item="item"
+                        :itemId="item.id"
+                        :schemeContainer="schemeContainer"
                         :refreshKey="shapePropsEditorKey"
                         @shape-prop-changed="onShapePropChange"
-                        @item-mutated="onItemMutated"
+                        @item-updated="onItemUpdatedFromShapeEditorComponent"
                     />
                 </div>
                 <table v-else class="properties-table">
@@ -357,8 +358,9 @@ export default {
             this.$emit('item-field-changed', name, value);
         },
 
-        onItemMutated() {
+        onItemUpdatedFromShapeEditorComponent() {
             EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id);
+            EditorEventBus.item.modified.specific.$emit(this.editorId, this.item.id);
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
             this.updateShapePropsDependencies();
             this.$forceUpdate();
@@ -375,6 +377,7 @@ export default {
                         item.shapeProps[name] = value;
                         argConfig.onUpdate(this.$store, item, value, previousValue);
                         EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, `shapeProps.${name}`);
+                        EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, `shapeProps.${name}`);
                     }
                 }
 
@@ -461,6 +464,7 @@ export default {
                     }
 
                     EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, 'area.sx');
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, 'area');
                     EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `editbox.area.s`);
                     this.schemeContainer.updateEditBoxAreaOnly();
                     this.schemeContainer.updateChildTransforms(this.schemeContainer.editBox.items[0]);

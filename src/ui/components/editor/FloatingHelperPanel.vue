@@ -212,6 +212,7 @@ export default {
 
         commitSchemeChange(propertyName) {
             EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id, propertyName);
+            EditorEventBus.item.modified.specific.$emit(this.editorId, this.item.id, propertyName);
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${this.item.id}.${propertyName}`);
         },
 
@@ -221,6 +222,7 @@ export default {
             });
             this.$emit('item-shape-prop-updated', this.item, name, value);
             EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id, `shapeProps.${name}`);
+            EditorEventBus.item.modified.specific.$emit(this.editorId, this.item.id, `shapeProps.${name}`);
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${this.item.id}.shapeProps.${name}`);
         },
 
@@ -250,6 +252,7 @@ export default {
             if (applyItemStyle(this.item, style)) {
                 this.$emit('item-updated', this.item);
                 EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id);
+                EditorEventBus.item.modified.specific.$emit(this.editorId, this.item.id);
                 EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${this.item.id}.styles`);
             }
             this.stylesPopup.shown = false;
@@ -269,6 +272,7 @@ export default {
                 item.name = value;
             });
             EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id, 'name');
+            EditorEventBus.item.modified.specific.$emit(this.editorId, this.item.id, 'name');
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${this.item.id}.name`);
         }
     },

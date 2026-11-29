@@ -133,6 +133,7 @@ export default class StateCropImage extends State {
         }
 
         EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id, 'shapeProps.crop');
+        EditorEventBus.item.modified.specific.$emit(this.editorId, this.item.id, 'shapeProps.crop');
 
         if (changeCommitted) {
             this.listener.onSchemeChangeCommitted();
@@ -151,6 +152,7 @@ export default class StateCropImage extends State {
         this.item.shapeProps.crop.h = 0;
 
         EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id, 'shapeProps.crop');
+        EditorEventBus.item.modified.specific.$emit(this.editorId, this.item.id, 'shapeProps.crop');
 
         this.listener.onSchemeChangeCommitted();
         this.cancel();

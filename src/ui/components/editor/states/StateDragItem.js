@@ -279,8 +279,10 @@ class DragControlPointState extends SubState {
 
                     if (item.shape === 'connector') {
                         this.handleConnectorPointDrag(this.pointId, dx, dy, this.controlPointOriginalX / svx, this.controlPointOriginalY / svy);
+                        EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
                     } else {
                         shape.controlPoints.handleDrag(item, this.pointId, this.controlPointOriginalX / svx, this.controlPointOriginalY / svy, dx, dy, this, this.schemeContainer);
+                        EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, `shapeProps.${this.pointId}`);
                     }
 
                     this.listener.onItemChanged(item.id);
@@ -565,7 +567,10 @@ class ResizeEditBoxState extends EditBoxState {
             if (editBox.templateItemRoot && this.template && editBox.templateItemRoot.args && editBox.templateItemRoot.args.templateArgs) {
                 const item = editBox.templateItemRoot;
                 this.schemeContainer.regenerateTemplatedItem(item, this.template, item.args.templateArgs, item.area.w, item.area.h);
-                traverseItems([item], item => EditorEventBus.item.changed.specific.$emit(this.editorId, item.id));
+                traverseItems([item], item => {
+                    EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
+                });
             }
         });
     }
@@ -796,6 +801,7 @@ class DragEditBoxState extends EditBoxState {
                 }
             }
             EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
+            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, 'area', '_parentId');
         });
         this.schemeContainer.reindexItems();
         this.schemeContainer.updateEditBox();

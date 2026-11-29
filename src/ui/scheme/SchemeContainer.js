@@ -3318,6 +3318,7 @@ class SchemeContainer {
 
             this.readjustItemAndDescendants(item.id, isSoft, context, precision);
             EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, 'area');
+            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, 'area');
 
             this.updatePropertyForClones(item, clone => {
                 clone.area.x = item.area.x;

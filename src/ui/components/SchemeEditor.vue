@@ -1042,16 +1042,6 @@ export default {
             this.schemeContainer.updateEditBox();
         },
 
-        onExternalComponentMouseDown(worldX, worldY, screenX, screenY, event, componentItem) {
-            console.log('onExternalComponentMouseDown', worldX, worldY, screenX, screenY, event, componentItem);
-        },
-        onExternalComponentMouseUp(worldX, worldY, screenX, screenY, event, componentItem) {
-            console.log('onExternalComponentMouseUp', worldX, worldY, screenX, screenY, event, componentItem);
-        },
-        onExternalComponentMouseMove(worldX, worldY, screenX, screenY, event, componentItem) {
-
-        },
-
         onExportSchemeAsPictureRequested(kind) {
             if (kind === 'png') {
                 this.exportAsPNG();
@@ -1585,6 +1575,7 @@ export default {
                 EditorEventBus.textSlot.canceled.specific.$emit(this.editorId, item, slotName);
                 EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${item.id}.textSlots.${slotName}.text`);
                 EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, `textSlots.${slotName}.text`);
+                EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, `textSlots.${slotName}.text`);
 
                 if (item.args && item.meta.templateRootId) {
                     const rootItem = this.schemeContainer.findItemById(item.meta.templateRootId);
@@ -1675,6 +1666,7 @@ export default {
                 type: link.type,
             });
             EditorEventBus.item.changed.specific.$emit(this.editorId, this.addLinkPopup.item.id, 'links');
+            EditorEventBus.item.modified.specific.$emit(this.editorId, this.addLinkPopup.item.id, 'links');
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
         },
 
@@ -1867,6 +1859,7 @@ export default {
                 forEach(this.schemeContainer.getSelectedItems(), item => {
                     applyStyleFromAnotherItem(this.$store.state.copiedStyleItem, item);
                     EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
                 });
                 EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
             }
@@ -2178,6 +2171,7 @@ export default {
                         this.schemeContainer.setPropertyForItem(item, item => {
                             item.shapeProps[name] = utils.clone(value);
                             EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, `shapeProps.${name}`);
+                            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, `shapeProps.${name}`);
                         });
 
                         if (item.meta && item.meta.templated) {
@@ -2192,6 +2186,7 @@ export default {
                         if (item.shapeProps.kind !== 'embedded' && item._childItems) {
                             item._childItems = [];
                             EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
+                            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
                         }
 
                         if (name === 'kind' || name === 'referenceItem' || name === 'placement') {
@@ -2226,6 +2221,7 @@ export default {
                 this.schemeContainer.setPropertyForItem(item, item => {
                     item[name] = utils.clone(value);
                     EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, name);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, name);
                 });
                 itemIds += item.id;
             });
@@ -2246,6 +2242,7 @@ export default {
                     cleanupShapeProps(item);
                     enrichItemWithDefaults(item);
                     EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, 'shape');
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, 'shape');
                 });
                 itemIds += item.id;
             });
@@ -2261,6 +2258,7 @@ export default {
             forEach(this.schemeContainer.selectedItems, item => {
                 if (applyItemStyle(item, style)) {
                     EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
                     itemIds += item.id;
                 }
             });
@@ -2274,6 +2272,7 @@ export default {
                 recentPropsChanges.registerItemTextProp(item.shape, textSlotName, propertyName, value);
             }
             EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
+            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${item.id}.textSlots.${textSlotName}.${propertyName}`);
         },
 
@@ -2290,6 +2289,7 @@ export default {
                         });
                     }
                     EditorEventBus.item.changed.specific.$emit(this.editorId, it.id, `textSlots.*.${propertyName}`);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, it.id, `textSlots.*.${propertyName}`);
                 });
                 itemIds += item.id;
             });
@@ -2319,6 +2319,7 @@ export default {
                         recentPropsChanges.registerItemTextProp(it.shape, textSlotName, propertyName, value);
                     }
                     EditorEventBus.item.changed.specific.$emit(this.editorId, it.id, `textSlots.${textSlotName}.${propertyName}`);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, it.id, `textSlots.${textSlotName}.${propertyName}`);
                 });
                 itemIds += item.id;
             });
@@ -2666,6 +2667,7 @@ export default {
             return () => {
                 if (clickHandler()) {
                     EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
                     EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
                     this.schemeContainer.updateEditBox();
                 }
@@ -2715,6 +2717,7 @@ export default {
             this.schemeContainer.deleteItems(allItems);
             this.schemeContainer.selectItem(mainItem);
             EditorEventBus.item.changed.specific.$emit(this.editorId, mainItem.id);
+            EditorEventBus.item.modified.specific.$emit(this.editorId, mainItem.id);
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
         },
 

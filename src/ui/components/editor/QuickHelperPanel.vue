@@ -488,6 +488,7 @@ export default {
             }
 
             EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, 'area');
+            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, 'area');
 
             this.schemeContainer.updateEditBox();
 
@@ -501,6 +502,7 @@ export default {
             this.schemeContainer.updateChildTransforms(item);
             forEach(item.childItems, childItem => {
                 EditorEventBus.item.changed.specific.$emit(this.editorId, childItem.id, 'area');
+                EditorEventBus.item.modified.specific.$emit(this.editorId, childItem.id, 'area');
             });
         },
 
