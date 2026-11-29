@@ -258,6 +258,7 @@ class DragControlPointState extends SubState {
                 if (item.shape === 'connector' && (this.controlPoint.isEdgeStart || this.controlPoint.isEdgeEnd)) {
                     this.handleConnectorEdgeControlPointDrag(x, y, this.controlPoint);
                     this.schemeContainer.updateItemClones(item);
+                    EditorEventBus.item.modified.specific.$emit(this.editorId, item.id);
                 } else {
                     const newOffset = this.snapPoints({
                         vertical: [{x, y}],
