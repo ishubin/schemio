@@ -81,6 +81,12 @@ export default class StateConnecting extends State {
     setItem(item) {
         item.area.x = 0;
         item.area.y = 0;
+        item.area.w = 1;
+        item.area.h = 1;
+        item.area.px = 0;
+        item.area.py = 0;
+        item.area.sx = 1;
+        item.area.sy = 1;
         this.item = item;
         StoreUtils.setCurrentConnector(this.store, item);
         if (this.schemeContainer.findItemById(item.id)) {

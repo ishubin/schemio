@@ -801,7 +801,21 @@ function readjustItem(item, schemeContainer, isSoft, context, precision) {
 }
 
 function shouldAreaByAdjusted(item) {
-    return item.shapeProps.points.length > 0;
+    const a = item.area;
+    // we should stop adjusting connector area based on its points
+    // It makes working with connectors much more difficult
+    // But we can't just drop the readjustItemArea functuon as Schemio is already used,
+    // and we need to convert the connector saved before this change.
+    // So the solution is to realign area to a default of {x: 0, y: 0, w: 1, h: 1, r: 0, sx: 1, sy: 1}
+    return item.shapeProps.points.length > 0 && (
+        a.x !== 0
+        || a.y !== 0
+        || a.w !== 1
+        || a.h !== 1
+        || a.r !== 0
+        || a.sx !== 1
+        || a.sy !== 1
+    );
 }
 
 function readjustItemArea(item, parentItem, precision) {
@@ -810,41 +824,32 @@ function readjustItemArea(item, parentItem, precision) {
         return;
     }
 
-    const worldPoints = [];
+    const points = [];
 
     forEach(item.shapeProps.points, point => {
         const wp = parentItem ? localPointOnItemToLocalPointOnOtherItem(point.x, point.y, item, parentItem) : worldPointOnItem(point.x, point.y, item);
-        worldPoints.push(wp);
+        points.push(wp);
     });
 
-    let minX = worldPoints[0].x,
-        minY = worldPoints[0].y,
-        maxX = worldPoints[0].x,
-        maxY = worldPoints[0].y;
-
-    forEach(worldPoints, p => {
-        minX = Math.min(minX, p.x);
-        minY = Math.min(minY, p.y);
-        maxX = Math.max(maxX, p.x);
-        maxY = Math.max(maxY, p.y);
-    });
+    item.area.x = 0;
+    item.area.y = 0;
+    item.area.w = 1;
+    item.area.h = 1;
+    item.area.px = 0;
+    item.area.py = 0;
+    item.area.sx = 1;
+    item.area.sy = 1;
 
     const newPoints = [];
-    forEach(worldPoints, (p, pointIdx) => {
+    forEach(points, (p, pointIdx) => {
         const originPoint = item.shapeProps.points[pointIdx];
         newPoints.push({
             ...originPoint,
-            x: p.x - minX,
-            y: p.y - minY,
+            x: p.x,
+            y: p.y,
         });
     });
     item.shapeProps.points = newPoints;
-
-    item.area.r = 0;
-    item.area.w = Math.max(1, maxX - minX);
-    item.area.h = Math.max(1, maxY - minY);
-    item.area.x = minX;
-    item.area.y = minY;
 }
 
 function getSnappers(item) {
