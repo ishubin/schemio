@@ -5,6 +5,7 @@ import myMath from "../myMath";
 import utils from "../utils";
 import { autoLayoutGenerateEditBoxRuleGuides } from "./AutoLayout";
 import { worldPointOnItem } from "./ItemMath";
+import Shape from "../components/editor/items/shapes/Shape";
 
 const log = new Logger('EditBox');
 
