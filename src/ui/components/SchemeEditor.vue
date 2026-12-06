@@ -3007,12 +3007,28 @@ export default {
 
             const item = this.schemeContainer.selectedItems[0];
 
-            const worldPoints = [
-                worldPointOnItem(0, 0, item),
-                worldPointOnItem(item.area.w, 0, item),
-                worldPointOnItem(item.area.w, item.area.h, item),
-                worldPointOnItem(0,item.area.h, item),
-            ];
+            let worldPoints = [];
+
+            if (item.shape === 'connector') {
+                if (Array.isArray(item.shapeProps.points)) {
+                    item.shapeProps.points.forEach(p => {
+                        worldPoints.push(worldPointOnItem(p.x, p.y, item));
+                    });
+                }
+            } else {
+                worldPoints = [
+                    worldPointOnItem(0, 0, item),
+                    worldPointOnItem(item.area.w, 0, item),
+                    worldPointOnItem(item.area.w, item.area.h, item),
+                    worldPointOnItem(0,item.area.h, item),
+                ];
+            }
+
+            if (worldPoints.length === 0) {
+                this.resetFloatingHelperPanel();
+                return;
+            }
+
             const min = {x: worldPoints[0].x, y: worldPoints[0].y};
             const max = {x: worldPoints[0].x, y: worldPoints[0].y};
             worldPoints.forEach(p => {
