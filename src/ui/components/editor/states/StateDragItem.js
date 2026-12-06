@@ -801,10 +801,13 @@ class DragEditBoxState extends EditBoxState {
                     }
                 }
             }
-            EditorEventBus.item.changed.specific.$emit(this.editorId, item.id);
-            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, 'area', '_parentId');
         });
         this.schemeContainer.reindexItems();
+
+        processedItemIds.forEach(itemId => {
+            EditorEventBus.item.changed.specific.$emit(this.editorId, itemId);
+            EditorEventBus.item.modified.specific.$emit(this.editorId, itemId, 'area', '_parentId');
+        });
         this.schemeContainer.updateEditBox();
     }
 }
