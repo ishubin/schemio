@@ -1768,11 +1768,13 @@ class SchemeContainer {
 
         const sourcePoint = findAttachmentPoint(item.shapeProps.sourceItem, item.shapeProps.sourceItemPosition, item.shapeProps.sourcePin, 0);
         if (sourcePoint) {
-            item.shapeProps.points[0] = sourcePoint;
+            const pointId = item.shapeProps.points[0];
+            item.shapeProps.points[0] = {...sourcePoint, id: pointId};
         }
         const dstPoint = findAttachmentPoint(item.shapeProps.destinationItem, item.shapeProps.destinationItemPosition, item.shapeProps.destinationPin, item.shapeProps.points.length - 1);
         if (dstPoint) {
-            item.shapeProps.points[item.shapeProps.points.length - 1] = dstPoint;
+            const pointId = item.shapeProps.points[item.shapeProps.points.length - 1].id;
+            item.shapeProps.points[item.shapeProps.points.length - 1] = {...dstPoint, id: pointId};
         }
     }
 
