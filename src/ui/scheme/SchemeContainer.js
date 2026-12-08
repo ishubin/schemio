@@ -1770,11 +1770,19 @@ class SchemeContainer {
         if (sourcePoint) {
             const pointId = item.shapeProps.points[0];
             item.shapeProps.points[0] = {...sourcePoint, id: pointId};
+        } else if (item.shapeProps.points[0].hasOwnProperty('nx')) {
+            delete item.shapeProps.points[0]['nx'];
+            delete item.shapeProps.points[0]['ny'];
         }
+
         const dstPoint = findAttachmentPoint(item.shapeProps.destinationItem, item.shapeProps.destinationItemPosition, item.shapeProps.destinationPin, item.shapeProps.points.length - 1);
+        const lastIdx = item.shapeProps.points.length - 1;
         if (dstPoint) {
-            const pointId = item.shapeProps.points[item.shapeProps.points.length - 1].id;
-            item.shapeProps.points[item.shapeProps.points.length - 1] = {...dstPoint, id: pointId};
+            const pointId = item.shapeProps.points[lastIdx].id;
+            item.shapeProps.points[lastIdx] = {...dstPoint, id: pointId};
+        } else if (item.shapeProps.points[lastIdx].hasOwnProperty('nx')) {
+            delete item.shapeProps.points[lastIdx]['nx'];
+            delete item.shapeProps.points[lastIdx]['ny'];
         }
     }
 
