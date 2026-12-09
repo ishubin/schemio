@@ -1768,7 +1768,7 @@ class SchemeContainer {
 
         const sourcePoint = findAttachmentPoint(item.shapeProps.sourceItem, item.shapeProps.sourceItemPosition, item.shapeProps.sourcePin, 0);
         if (sourcePoint) {
-            const pointId = item.shapeProps.points[0];
+            const pointId = item.shapeProps.points[0].id;
             item.shapeProps.points[0] = {...sourcePoint, id: pointId};
         } else if (item.shapeProps.points[0].hasOwnProperty('nx')) {
             delete item.shapeProps.points[0]['nx'];

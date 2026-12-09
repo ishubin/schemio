@@ -300,6 +300,7 @@
  * @property {String} blendMode
  * @property {Object} shapeProps
  * @property {Number} opacity
+ * @property {Number} selfOpacity
  * @property {Array}  links
  * @property {Object} textSlots
  * @property {ItemAutoLayout} autoLayout
