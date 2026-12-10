@@ -1322,6 +1322,8 @@ export default {
 
                             this.selectedFramePlayer.shapeProps.animations[animationIdx].frames.splice(frameIdx, 1);
                             this.updateFramesMatrix();
+                            EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, `shapeProps.animations.${animationIdx}.frames.${frameIdx}`);
+                            EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
                         }
                         if (this.selectedTrackIdx === trackIdx && this.selectedFrameControl.frame === frame.frame) {
                             this.selectTrackAndFrame(trackIdx, frameIdx);
@@ -1346,6 +1348,8 @@ export default {
 
                                 this.selectedFramePlayer.shapeProps.animations[animationIdx].frames[frameIdx].kind = option.interpolation
                                 this.updateFramesMatrix();
+                                EditorEventBus.item.modified.specific.$emit(this.editorId, item.id, `shapeProps.animations.${animationIdx}.frames.${frameIdx}.kind`);
+                                EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
                             }
                         });
                     }
@@ -1654,6 +1658,7 @@ export default {
                     };
                     this.selectedFramePlayer.shapeProps.animations.push(track);
                     this.updateFramesMatrix();
+                    EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
                 }
             }
             this.addTrackModal.shown = false;
