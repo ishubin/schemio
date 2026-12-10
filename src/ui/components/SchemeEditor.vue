@@ -2201,13 +2201,8 @@ export default {
                 }
             });
 
-            if (this.schemeContainer.selectedItems.length === 1) {
-                const item = this.schemeContainer.selectedItems[0];
-                if (item.shape === 'connector') {
-                    // updating selected connector highlight path
-                    StoreUtils.setSelectedConnector(this.$store, item);
-                }
-            }
+            this.ensureSelectedConnectorPathIsUpdated();
+
             EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${itemIds}.shapeProps.${name}`);
             if (reindexingNeeded) {
                 this.schemeContainer.reindexItems();
@@ -3314,6 +3309,17 @@ export default {
             this.schemeContainer.rebaseScheme();
             this.commitHistory();
             this.svgEditorRevision++;
+            this.ensureSelectedConnectorPathIsUpdated();
+        },
+
+        ensureSelectedConnectorPathIsUpdated() {
+            if (this.schemeContainer.selectedItems.length === 1) {
+                const item = this.schemeContainer.selectedItems[0];
+                if (item.shape === 'connector') {
+                    // updating selected connector highlight path
+                    StoreUtils.setSelectedConnector(this.$store, item);
+                }
+            }
         },
 
         onEditBoxFillDisabled() {
