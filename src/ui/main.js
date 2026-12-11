@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import Vue from 'vue';
-import Vuex from 'vuex';
 import store from './store/Store.js';
 import {createHasher} from './url/hasher.js';
 import SchemioEditorWebApp from './components/SchemioEditorWebApp.vue';
@@ -33,7 +31,7 @@ import SchemeContainer from './scheme/SchemeContainer.js';
 
 window.Schemio = {
     components: {
-        Vue, Vuex, Modal, CreateNewSchemeModal, EditorEventBus, SchemioEditorWebApp,
+        Modal, CreateNewSchemeModal, EditorEventBus, SchemioEditorWebApp,
         store, Dropdown, MenuDropdown, Pagination, RichTextEditor, ColorPicker, Shape
     },
     utils: {
@@ -58,48 +56,4 @@ window.Schemio = {
         }
     },
     patcher: { applySchemePatch, generateSchemePatch, generatePatchIndex, generatePatchStatistic },
-    /**
-     *
-     * @param {*} querySelector
-     * @param {Object} options
-     * @param {Object} options.scheme
-     * @param {Array}  options.menuOptions - an array of dropdown menu options in the format of [{name: String, iconClass: String, callback: Function}]
-     * @param {Boolean} options.editAllowed
-     * @param {Boolean} options.userStylesEnabled
-     * @param {Object} options.apiClient - API client
-     */
-    mountSchemioEditorApp(querySelector,  options) {
-        if (options.apiClient) {
-            store.dispatch('setApiClient', options.apiClient);
-        }
-        const appComponent = Vue.component('SchemioEditorWebApp', Vue.util.extend({store}, SchemioEditorWebApp));
-
-        new Vue({
-            el: querySelector,
-            components: { appComponent },
-            render: h => h('appComponent', {
-                props: {
-                    editorId          : options.editorId || 'default',
-                    scheme            : options.scheme || null,
-                    editorMode        : options.editorMode || 'view',
-                    editAllowed       : options.editAllowed || false,
-                    userStylesEnabled : options.userStylesEnabled || false,
-                    menuOptions       : options.menuOptions || [],
-                    detectBrowserClose: options.detectBrowserClose || false,
-                },
-                on: {
-                    'mode-changed': (mode) => {
-                        if (options.onModeChanged) {
-                            options.onModeChanged(mode);
-                        }
-                    },
-                    'delete-diagram-requested': (docId) => {
-                        if (options.onDeleteDiagram) {
-                            options.onDeleteDiagram(docId);
-                        }
-                    }
-                }
-            })
-        });
-    }
 }
