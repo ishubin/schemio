@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import store from './store/Store.js';
 import {createHasher} from './url/hasher.js';
 import SchemioEditorWebApp from './components/SchemioEditorWebApp.vue';
 import Modal from './components/Modal.vue';
@@ -26,13 +25,12 @@ import ColorPicker from './components/editor/ColorPicker.vue';
 import { createWebsocketDocumentWatcher } from './websocketwatcher.js';
 import Shape from './components/editor/items/shapes/Shape.js';
 import SchemeContainer from './scheme/SchemeContainer.js';
-
-
+import { StoreConfig } from './store/StoreConfig.js';
 
 window.Schemio = {
     components: {
         Modal, CreateNewSchemeModal, EditorEventBus, SchemioEditorWebApp,
-        store, Dropdown, MenuDropdown, Pagination, RichTextEditor, ColorPicker, Shape
+        StoreConfig, Dropdown, MenuDropdown, Pagination, RichTextEditor, ColorPicker, Shape
     },
     utils: {
         getObjectProperty: utils.getObjectProperty,

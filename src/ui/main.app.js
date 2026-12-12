@@ -10,7 +10,6 @@ import App from './app/App.vue';
 import FolderView from './app/view/FolderView.vue';
 import SearchView from './app/view/SearchView.vue';
 import AboutView from './app/view/AboutView.vue';
-import store from './store/Store.js';
 import SchemeEditorWebView from './app/view/SchemeEditorWebView.vue';
 import NotFoundView from './app/view/NotFoundView.vue';
 import { applyVueFilters } from './vue.filters';
@@ -23,11 +22,8 @@ import { Scope } from './templater/scope';
 import { generateMapPatch, generateSchemePatch } from './scheme/SchemePatch';
 import { processJSONTemplate } from './templater/templater.js';
 import { defaultStarterTemplates } from './components/editor/DefaultStarterTemplates.js';
-import utils from './utils.js';
-import { defaultItem } from './scheme/Item.js';
-import { enrichItemWithDefaults } from './scheme/ItemFixer.js';
 import Shape from './components/editor/items/shapes/Shape.js';
-
+import store from './store/Store.js';
 const sanitizeHtml = require('sanitize-html');
 
 Vue.use(VueRouter);
@@ -37,6 +33,7 @@ Vue.component('schemio-header', Header);
 Vue.component('schemio-footer', Footer);
 
 const routePrefix = document.body.getAttribute('data-route-prefix') || '';
+
 store.dispatch('setRoutePrefix', routePrefix);
 
 function route(name, path, component, props) {
@@ -53,7 +50,6 @@ window.schemioDebug = {
     Shape,
     testEvalAST : (expr, data) => testAST(expr).evalNode(new Scope(data))
 };
-
 
 const rootPath = routePrefix ? routePrefix : '/';
 
