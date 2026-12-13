@@ -1109,6 +1109,10 @@ class SchemeContainer {
         const fullySelectedItemIds = new Map();
 
         forEach(this.getItems(), item => {
+            // connectors are special items, their area is always the same
+            if (item.shape === 'connector') {
+                return;
+            }
             const points = [
                 {x: 0, y: 0},
                 {x: item.area.w, y: 0},
