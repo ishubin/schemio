@@ -647,6 +647,7 @@ code {
 /******************* Middle content *********************/
 .middle-content {
     position: relative;
+    flex: 1;
     padding-top: 10px;
     padding-bottom: 20px;
     max-width: 1100px;
@@ -663,6 +664,11 @@ a, .link {
 }
 a:hover, .link:hover {
     text-decoration: underline;
+}
+
+
+.folder-view {
+    flex: 1;
 }
 
 /******************** Message panels *****************/
