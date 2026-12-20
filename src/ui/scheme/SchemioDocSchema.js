@@ -298,7 +298,7 @@ function createFieldSchemaForArg(argDef) {
         }};
     }
     if (argDef.type === 'path-points') {
-        schema = {type: 'array', of: 'object', patching: ['patch-array', 'replace', 'delete'], fields: {
+        schema = {type: 'array', of: 'object', patching: ['patch-id-array', 'replace', 'delete'], fields: {
             id: {type: 'string'},
             x : {type: 'number', patching: ['replace']},
             y : {type: 'number', patching: ['replace']},
