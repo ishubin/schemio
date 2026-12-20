@@ -27,31 +27,33 @@ import Shape from './components/editor/items/shapes/Shape.js';
 import SchemeContainer from './scheme/SchemeContainer.js';
 import { StoreConfig } from './store/StoreConfig.js';
 
-window.Schemio = {
-    components: {
-        Modal, CreateNewSchemeModal, EditorEventBus, SchemioEditorWebApp,
-        StoreConfig, Dropdown, MenuDropdown, Pagination, RichTextEditor, ColorPicker, Shape
-    },
-    utils: {
-        getObjectProperty: utils.getObjectProperty,
-        createHasher,
-        snapshotSvg,
-        compileItemTemplate,
-        diagramImageExporter,
-        getBoundingBoxOfItems,
-        traverseItems,
-        enrichSchemeWithDefaults,
-        createWebsocketDocumentWatcher,
-        htmlSanitize,
-        LimitedSettingsStorage,
-        InMemoryCache,
-        SchemeContainer,
-        ItemMath: {
-            worldPointOnItem,
-            localPointOnItem,
-            localToWorldItemArea,
-            alignItemAreaToWorldArea,
-        }
-    },
-    patcher: { applySchemePatch, generateSchemePatch, generatePatchIndex, generatePatchStatistic },
-}
+const getObjectProperty = utils.getObjectProperty;
+
+export {
+    // components
+    Modal, CreateNewSchemeModal, EditorEventBus, SchemioEditorWebApp,
+    StoreConfig, Dropdown, MenuDropdown, Pagination, RichTextEditor, ColorPicker, Shape,
+    // utils
+    getObjectProperty,
+    createHasher,
+    snapshotSvg,
+    compileItemTemplate,
+    diagramImageExporter,
+    getBoundingBoxOfItems,
+    traverseItems,
+    enrichSchemeWithDefaults,
+    createWebsocketDocumentWatcher,
+    htmlSanitize,
+    LimitedSettingsStorage,
+    InMemoryCache,
+    SchemeContainer,
+    worldPointOnItem,
+    localPointOnItem,
+    localToWorldItemArea,
+    alignItemAreaToWorldArea,
+    // patcher
+    applySchemePatch,
+    generateSchemePatch,
+    generatePatchIndex,
+    generatePatchStatistic
+};

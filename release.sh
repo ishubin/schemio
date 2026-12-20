@@ -86,9 +86,6 @@ rm -rf dists/*
 echo_section "Building app"
 npm run build-app-prod
 
-echo_section "Building component"
-npm run build-component-prod
-
 echo_section "Building static app"
 npm run build-ui-static-app-prod
 
@@ -105,7 +102,6 @@ BIN_FOLDER_PATH="$PROJECT_DIR/dist/release/$BIN_FOLDER_NAME"
 mkdir "$BIN_FOLDER_PATH"
 cd "$BIN_FOLDER_PATH"
 copy_doc_files
-copy_project_file dist/assets/schemio.js
 copy_standard_assets
 copy_project_file html/index-server.tpl.html
 cd $PROJECT_DIR/dist/release

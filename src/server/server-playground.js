@@ -22,9 +22,6 @@ app.get('/', (req, res) => {
 const cwd = process.cwd();
 
 
-app.get('/offline-scheme-editor', (req, res) => {
-    res.sendFile(`${cwd}/html/offline-editor.html`)
-});
 app.get('/standalone', (req, res) => {
     res.sendFile(`${cwd}/html/standalone-example.html`)
 });
