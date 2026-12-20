@@ -181,6 +181,7 @@ func findPinsForNodes(node, child) {
 }
 
 struct PathPoint {
+    id: ''
     t: 'B'
     x: 0
     y: 0
@@ -237,9 +238,9 @@ func updatePrettyConnector(connector, pin1, pin2, childOffset, node, parent) {
     local maxY = max(Ay, By, pin1.y, pin2.y + childOffset.y)
 
     local points = List(
-        PathPoint('B', Ax, Ay, Nx, Ny, -Vx, -Vy),
-        PathPoint('B', Bx, By, Vx, Vy, Nx, Ny),
-        PathPoint('B', pin2.x + childOffset.x, pin2.y + childOffset.y, Mx, My, Mx, My),
+        PathPoint('p1', 'B', Ax, Ay, Nx, Ny, -Vx, -Vy),
+        PathPoint('p2', 'B', Bx, By, Vx, Vy, Nx, Ny),
+        PathPoint('p3', 'B', pin2.x + childOffset.x, pin2.y + childOffset.y, Mx, My, Mx, My),
     )
 
     local dx = maxX - minX

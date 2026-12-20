@@ -58,6 +58,7 @@ struct Level {
 }
 
 struct PathPoint {
+    id: ''
     t: 'B'
     x: 0
     y: 0
@@ -428,12 +429,12 @@ func buildSingleConnectorItem(connector, srcNode, dstNode) {
     local t = curviness / 100
 
     local points = List(
-        PathPoint('B', xs, ys1, 0, t * (ys2 - ys1) / 2, t * (xd - xs) / 2, 0),
-        PathPoint('B', xd, yd1, t * (xs - xd) / 2, 0, 0, t * (yd2 - yd1) / 2),
-        PathPoint('B', xd, yd2, 0, t * (yd1 - yd2) / 2, t * (xs - xd) / 2, 0),
-        PathPoint('B', xs, ys2, t * (xd - xs) / 2, 0, 0, t * (ys1 - ys2) / 2),
+        PathPoint('p1', 'B', xs, ys1, 0, t * (ys2 - ys1) / 2, t * (xd - xs) / 2, 0),
+        PathPoint('p2', 'B', xd, yd1, t * (xs - xd) / 2, 0, 0, t * (yd2 - yd1) / 2),
+        PathPoint('p3', 'B', xd, yd2, 0, t * (yd1 - yd2) / 2, t * (xs - xd) / 2, 0),
+        PathPoint('p4', 'B', xs, ys2, t * (xd - xs) / 2, 0, 0, t * (ys1 - ys2) / 2),
     ).map(p => {
-        PathPoint('B',
+        PathPoint(p.id, 'B',
             100 * (p.x - minX) / dx, 100 * (p.y - minY) / dy,
             100 * p.x1 / dx, 100 * p.y1 / dy,
             100 * p.x2 / dx, 100 * p.y2 / dy
