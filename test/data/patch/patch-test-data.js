@@ -1290,14 +1290,17 @@ export const patchTestData = [{
                     id: "wj01kbt4X8",
                     closed: false,
                     points: [ {
+                        id: "p1",
                         t: "L",
                         x: 0,
                         y: 100
                     }, {
+                        id: "p2",
                         t: "L",
                         x: 60,
                         y: 0
                     }, {
+                        id: "p3",
                         t: "L",
                         x: 100,
                         y: 101
@@ -1319,18 +1322,22 @@ export const patchTestData = [{
                     id: "wj01kbt4X8",
                     closed: true,
                     points: [ {
+                        id: "p1",
                         t: "L",
                         x: 0,
                         y: 100
                     }, {
+                        id: "p1_1",
                         t: "L",
                         x: 20,
                         y: 33.3
                     }, {
+                        id: "p2",
                         t: "L",
                         x: 60,
                         y: 0
                     }, {
+                        id: "p3",
                         t: "L",
                         x: 100,
                         y: 100
@@ -1365,27 +1372,27 @@ export const patchTestData = [{
                             value: true
                         }, {
                             path: [ "points" ],
-                            op: "patch-array",
-                            patch: {
-                                replace: [
-                                    [ 2,
-                                        {
-                                            t: "L",
-                                            x: 100,
-                                            y: 100
-                                        }
-                                    ]
-                                ],
-                                add: [
-                                    [ 1,
-                                        [ {
-                                            t: "L",
-                                            x: 20,
-                                            y: 33.3
-                                        } ]
-                                    ],
-                                ]
-                            }
+                            op: "patch-id-array",
+                            changes: [{
+                                id: "p1_1",
+                                op: "add",
+                                parentId: null,
+                                sortOrder: 1,
+                                value: {
+                                    id: "p1_1",
+                                    t: "L",
+                                    x: 20,
+                                    y: 33.3
+                                }
+                            }, {
+                                id: "p3",
+                                op: "modify",
+                                changes: [{
+                                    path: ['y'],
+                                    op: 'replace',
+                                    value: 100
+                                }]
+                            }]
                         } ]
                     } ]
                 } ]
@@ -1400,11 +1407,12 @@ export const patchTestData = [{
         items: {
             added: {count: 0, items: []},
             deleted: {count: 0, items: []},
-            modified: {count: 2, items: [{
+            modified: {count: 3, items: [{
                 id: 'NanyKSwPI',
                 fields: [
                     'shapeProps.paths.wj01kbt4X8.closed',
-                    'shapeProps.paths.wj01kbt4X8.points'
+                    'shapeProps.paths.wj01kbt4X8.points.p1_1',
+                    'shapeProps.paths.wj01kbt4X8.points.p3.y',
                 ]
             }]},
         }

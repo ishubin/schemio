@@ -3172,6 +3172,8 @@ export default {
                         const p = convertCurvePointToItemScale(point, item.area.w, item.area.h);
                         p.id = pointId;
                         p.selected = false;
+                        p.pathId = pathId;
+                        p.pointId = pointId;
                         enrichCurvePoint(p);
                         points.push(p);
                     });

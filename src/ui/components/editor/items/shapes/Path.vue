@@ -27,6 +27,7 @@ import EditorEventBus from '../../EditorEventBus';
 import {Vector} from '../../../../templater/vector';
 import { localPointOnItem, worldPointOnItem } from '../../../../scheme/ItemMath';
 import utils from '../../../../utils.js';
+import shortid from 'shortid';
 
 const log = new Logger('Path');
 
@@ -326,6 +327,7 @@ function scriptFunctions(editorId, schemeContainer, item) {
         addPath() {
             ensurePathIsValid();
             item.shapeProps.paths.push({
+                id: shortid.generate(),
                 closed: false,
                 pos: 'relative',
                 points: []
@@ -337,6 +339,7 @@ function scriptFunctions(editorId, schemeContainer, item) {
             return withPath(pathIdx, path => {
                 const p = convertCurvePointToRelative({x, y}, item.area.w, item.area.h);
                 path.points.push({
+                    id: shortid.generate(),
                     t: 'L',
                     x: p.x,
                     y: p.y
@@ -352,6 +355,7 @@ function scriptFunctions(editorId, schemeContainer, item) {
         addBezierPoint(pathIdx, x, y, x1, y1, x2, y2) {
             return withPath(pathIdx, path => {
                 const p = convertCurvePointToRelative({
+                    id: shortid.generate(),
                     t: 'B',
                     x: x,
                     y: y,

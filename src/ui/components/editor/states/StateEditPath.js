@@ -219,6 +219,7 @@ export function readjustItemAreaAndPoints(item) {
     forAllPoints(item, (p, pathIndex, pointIndex) => {
         const wp = worldPoints[pathIndex][pointIndex];
         const lp = localPointOnItem(wp.x, wp.y, item);
+        lp.id = p.id;
         lp.t = wp.t;
         if (lp.t === 'B') {
             const lp1 = localPointOnItem(wp.x1, wp.y1, item);
@@ -512,7 +513,7 @@ class DragObjectState extends SubState {
         this.parentState.listener.getCurveEditPaths().forEach((path, pathIndex) => {
             path.points.forEach(storePoint => {
                 if (storePoint.selected) {
-                    callback(this.item.shapeProps.paths[pathIndex].points[storePoint.id], pathIndex, storePoint.id);
+                    callback(this.item.shapeProps.paths[pathIndex].points[storePoint.pointId], pathIndex, storePoint.pointId);
                 }
             });
         });

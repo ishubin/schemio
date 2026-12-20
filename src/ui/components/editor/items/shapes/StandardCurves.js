@@ -1,6 +1,7 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+import shortid from 'shortid';
 import {forEach} from '../../../../collections';
 import myMath from '../../../../myMath';
 
@@ -81,9 +82,10 @@ export function computeCurvePath(areaWidth, areaHeight, points, closed) {
  * @param {SchemioPathPoint} point
  * @param {Number} w
  * @param {Number} h
- * @returns
+ * @returns {SchemioPathPoint}
  */
 export function convertCurvePointToRelative(point, w, h) {
+    let id = point.id ? point.id : shortid.generate();
     let W = 1, H = 1;
     if (myMath.tooSmall(w)) {
         w = 1;
@@ -95,6 +97,7 @@ export function convertCurvePointToRelative(point, w, h) {
     }
     if (point.t === 'B') {
         return {
+            id,
             t: 'B',
             x: myMath.roundPrecise2(point.x * PATH_POINT_CONVERSION_SCALE * W / w),
             y: myMath.roundPrecise2(point.y * PATH_POINT_CONVERSION_SCALE * H / h),
@@ -105,6 +108,7 @@ export function convertCurvePointToRelative(point, w, h) {
         }
     } else if (point.t === 'A') {
         return {
+            id,
             t: point.t,
             x: myMath.roundPrecise2(point.x * PATH_POINT_CONVERSION_SCALE * W / w),
             y: myMath.roundPrecise2(point.y * PATH_POINT_CONVERSION_SCALE * H / h),
@@ -112,6 +116,7 @@ export function convertCurvePointToRelative(point, w, h) {
         }
     } else {
         return {
+            id,
             t: 'L',
             x: myMath.roundPrecise2(point.x * PATH_POINT_CONVERSION_SCALE * W / w),
             y: myMath.roundPrecise2(point.y * PATH_POINT_CONVERSION_SCALE * H / h),
@@ -120,8 +125,10 @@ export function convertCurvePointToRelative(point, w, h) {
 }
 
 export function convertCurvePointToItemScale(point, w, h) {
+    let id = point.id ? point.id : shortid.generate();
     if (point.t === 'B') {
         return {
+            id,
             t: point.t,
             x: myMath.roundPrecise2(w * point.x / PATH_POINT_CONVERSION_SCALE),
             y: myMath.roundPrecise2(h * point.y / PATH_POINT_CONVERSION_SCALE),
@@ -132,6 +139,7 @@ export function convertCurvePointToItemScale(point, w, h) {
         }
     } else if (point.t === 'A') {
         return {
+            id,
             t: point.t,
             x: myMath.roundPrecise2(w * point.x / PATH_POINT_CONVERSION_SCALE),
             y: myMath.roundPrecise2(h * point.y / PATH_POINT_CONVERSION_SCALE),
@@ -139,6 +147,7 @@ export function convertCurvePointToItemScale(point, w, h) {
         }
     } else {
         return {
+            id,
             t: 'L',
             x: myMath.roundPrecise2(w * point.x / PATH_POINT_CONVERSION_SCALE),
             y: myMath.roundPrecise2(h * point.y / PATH_POINT_CONVERSION_SCALE),

@@ -150,7 +150,7 @@ describe('SchemePatch.generateSchemePatch', () => {
                 id: 'zxc',
                 shape: 'connector',
                 shapeProps: {
-                    points: [{x: 1, y: 5}]
+                    points: [{id: 'p1', x: 1, y: 5}]
                 }
             }]
         };
@@ -168,7 +168,16 @@ describe('SchemePatch.generateSchemePatch', () => {
                     changes: [{ path: ['name'], op: 'patch-text', patch: {delete: [], add: [[8, ' modified']]} }]
                 }, {
                     id: 'zxc', op: 'modify',
-                    changes: [{path: ['shapeProps', 'points'], op: 'patch-array', patch: {add: [[0, [{x: 1, y: 5}]]]}}]
+                    changes: [{
+                        path: ['shapeProps', 'points'],
+                        op: 'patch-id-array',
+                        changes: [{
+                            id: 'p1', op: 'add',
+                            value: {id: 'p1', x: 1, y: 5},
+                            parentId: null,
+                            sortOrder: 0
+                        }]
+                    }]
                 }]
             }]
         });

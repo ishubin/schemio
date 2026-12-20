@@ -737,13 +737,15 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
                 });
             }
         } else if (op === 'patch-id-array') {
-            const changes = generateIdArrayPatch(originObject[field], modifiedObject[field], fieldSchema);
-            if (changes && changes.length > 0) {
-                ops.push({
-                    path: fieldPath.concat([field]),
-                    op: 'patch-id-array',
-                    changes: changes
-                });
+            if (fieldTypeMatchesSchema(modifiedObject[field], fieldSchema)) {
+                const changes = generateIdArrayPatch(originObject[field], modifiedObject[field], fieldSchema);
+                if (changes && changes.length > 0) {
+                    ops.push({
+                        path: fieldPath.concat([field]),
+                        op: 'patch-id-array',
+                        changes: changes
+                    });
+                }
             }
         } else if (op === 'patch-map') {
             const changes = generateMapPatch(originObject[field], modifiedObject[field], fieldSchema);

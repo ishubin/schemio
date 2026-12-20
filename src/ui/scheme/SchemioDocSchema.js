@@ -288,11 +288,11 @@ function createFieldSchemaForArg(argDef) {
                 t : {type: 'string', patching: ['replace']},
                 x : {type: 'number', patching: ['replace']},
                 y : {type: 'number', patching: ['replace']},
-                x1: {type: 'number', patching: ['replace']},
-                y1: {type: 'number', patching: ['replace']},
-                x2: {type: 'number', patching: ['replace']},
-                y2: {type: 'number', patching: ['replace']},
-                h : {type: 'number', patching: ['replace']},
+                x1: {type: 'number', patching: ['replace', 'delete']},
+                y1: {type: 'number', patching: ['replace', 'delete']},
+                x2: {type: 'number', patching: ['replace', 'delete']},
+                y2: {type: 'number', patching: ['replace', 'delete']},
+                h : {type: 'number', patching: ['replace', 'delete']},
             }},
             pos: {type: 'string', patching: ['replace']}
         }};
@@ -303,12 +303,12 @@ function createFieldSchemaForArg(argDef) {
             x : {type: 'number', patching: ['replace']},
             y : {type: 'number', patching: ['replace']},
             t : {type: 'string', patching: ['replace']},
-            nx : {type: 'number', patching: ['replace']},
-            ny : {type: 'number', patching: ['replace']},
+            nx : {type: 'number', patching: ['replace', 'delete']},
+            ny : {type: 'number', patching: ['replace', 'delete']},
             // below is only for backwards compatibility for being able to patch old documents
             // bx and by should not be used anymore by connectors
-            bx : {type: 'number', patching: ['replace']},
-            by : {type: 'number', patching: ['replace']},
+            bx : {type: 'number', patching: ['replace', 'delete']},
+            by : {type: 'number', patching: ['replace', 'delete']},
         }};
     }
     if (argDef.type === 'animations') {
@@ -448,7 +448,7 @@ function arrayTypeMatchesSchema(arr, schema) {
     let matches = true;
     const itemSchema = {type: schema.of, fields: schema.fields};
     for (let i = 0; i < arr.length && matches; i++) {
-        matches = fieldTypeMatchesSchema(arr[0], itemSchema);
+        matches = fieldTypeMatchesSchema(arr[i], itemSchema);
     }
     return matches;
 }
