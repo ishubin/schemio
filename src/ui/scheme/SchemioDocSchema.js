@@ -283,7 +283,7 @@ function createFieldSchemaForArg(argDef) {
         schema = {type: 'array', of: 'object', patching: ['patch-id-array', 'replace', 'delete'], fields: {
             id    : {type: 'string'},
             closed: {type: 'boolean', patching: ['replace']},
-            points: {type: 'array', of: 'object', patching: ['patch-array', 'replace', 'delete'], fields: {
+            points: {type: 'array', of: 'object', patching: ['patch-id-array', 'replace', 'delete'], fields: {
                 id: {type: 'string'},
                 t : {type: 'string', patching: ['replace']},
                 x : {type: 'number', patching: ['replace']},
