@@ -21,3 +21,4 @@ out/
 .exported-patcher-schema/
 .aider*
 src/git-revision.js
+internal-docs/

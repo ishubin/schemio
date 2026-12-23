@@ -70,19 +70,22 @@ import ColorPicker from '../../ColorPicker.vue';
 
 export default {
     props: {
-        editorId: {type: String, required: true},
-        item: {type: Object},
-        refreshKey: {type: String}
+        editorId       : {type: String, required: true},
+        itemId         : {type: String, required: true},
+        schemeContainer: {type: Object, required: true},
+        refreshKey     : {type: String}
     },
 
     components: {NumberTextfield, ColorPicker},
 
     data() {
+        const item = this.schemeContainer.findItemById(this.itemId);
         return {
-            expression: this.item.shapeProps.expression,
-            fontSize: this.item.shapeProps.fontSize,
-            halign: this.item.shapeProps.halign,
-            valign: this.item.shapeProps.valign,
+            item,
+            expression: item.shapeProps.expression,
+            fontSize: item.shapeProps.fontSize,
+            halign: item.shapeProps.halign,
+            valign: item.shapeProps.valign,
 
             halignOptions: [{
                 name: 'Left', value: 'left', iconCss: 'fas fa-align-left'
@@ -104,39 +107,51 @@ export default {
 
     methods: {
         emitChange(field) {
-            EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id, field);
-            EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${this.item.id}.shapeProps.${field}`);
+            this.schemeContainer.withItem(this.itemId, item => {
+                EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, field);
+                EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${item.id}.shapeProps.${field}`);
+            });
         },
 
         onColorUpdate(color) {
-            this.item.shapeProps.color = color;
-            this.emitChange('color');
+            this.schemeContainer.withItem(this.itemId, item => {
+                item.shapeProps.color = color;
+                this.emitChange('color');
+            });
         },
 
         updateHAlign(halign) {
             this.halign = halign;
-            this.item.shapeProps.halign = halign;
-            this.emitChange('halign');
+            this.schemeContainer.withItem(this.itemId, item => {
+                item.shapeProps.halign = halign;
+                this.emitChange('halign');
+            });
         },
 
         updateVAlign(valign) {
             this.valign = valign;
-            this.item.shapeProps.valign = valign;
-            this.emitChange('valign');
+            this.schemeContainer.withItem(this.itemId, item => {
+                item.shapeProps.valign = valign;
+                this.emitChange('valign');
+            });
         },
 
         onFontSizeUpdate(fontSize) {
             this.fontSize = fontSize;
-            this.item.shapeProps.fontSize = fontSize;
-            this.emitChange('fontSize');
+            this.schemeContainer.withItem(this.itemId, item => {
+                item.shapeProps.fontSize = fontSize;
+                this.emitChange('fontSize');
+            });
         }
     },
 
     watch: {
         expression(value) {
-            this.item.shapeProps.expression = value;
-            EditorEventBus.item.changed.specific.$emit(this.editorId, this.item.id, 'expression');
-            EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${this.item.id}.shapeProps.expression`);
+            this.schemeContainer.withItem(this.itemId, item => {
+                item.shapeProps.expression = value;
+                EditorEventBus.item.changed.specific.$emit(this.editorId, item.id, 'expression');
+                EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${item.id}.shapeProps.expression`);
+            });
         }
     }
 }
