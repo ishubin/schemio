@@ -909,6 +909,16 @@ function generateAutoPatch(originObject, modifiedObject, field, fieldPath, field
         return ops;
     }
 
+    // Arrays and plain objects are different value kinds although typeof both is 'object'.
+    if (Array.isArray(originValue) !== Array.isArray(modifiedValue)) {
+        ops.push({
+            path: fieldPath.concat([field]),
+            op: 'replace',
+            value: utils.clone(modifiedValue)
+        });
+        return ops;
+    }
+
     // If values are equal, no patch needed
     if (valueEquals(originValue, modifiedValue)) {
         return ops;
@@ -1929,6 +1939,22 @@ function objectEqualityOperator(a, b) {
     if (aType !== bType) {
         return false;
     }
+    if (a === null || b === null) {
+        return a === b;
+    }
+
+    if (Array.isArray(a) || Array.isArray(b)) {
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+            return false;
+        }
+
+        for (let i = 0; i < a.length; i++) {
+            if (!objectEqualityOperator(a[i], b[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     if (aType === 'object') {
         for (let key in a) {
@@ -1950,16 +1976,6 @@ function objectEqualityOperator(a, b) {
         }
 
         return true;
-    } else if (aType === 'array') {
-        if (a.length !== b.length) {
-            return false;
-        }
-
-        for (let i = 0; i < a.length; i++) {
-            if (!objectEqualityOperator(a[i], b[i])) {
-                return false;
-            }
-        }
     }
 
     return a === b;
