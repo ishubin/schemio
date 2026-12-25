@@ -422,18 +422,18 @@ export function fieldTypeMatchesSchema(value, schema) {
     if (!schema.type || schema.type ===  'any') {
         return true;
     }
+    if (value === null) {
+        return false;
+    }
     const type = typeof value;
 
-    if (schema.type === 'array' && Array.isArray(value)) {
-        return arrayTypeMatchesSchema(value, schema);
+    if (schema.type === 'array') {
+        return Array.isArray(value) && arrayTypeMatchesSchema(value, schema);
     }
-    if (schema.type === type) {
-        return true;
+    if (schema.type === 'map' || schema.type === 'object') {
+        return type === 'object' && !Array.isArray(value);
     }
-    if (schema.type === 'map' && type === 'object') {
-        return true;
-    }
-    return false;
+    return schema.type === type;
 }
 
 /**

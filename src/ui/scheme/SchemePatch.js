@@ -1147,7 +1147,7 @@ function applyChange(obj, change, rootPath, schemaIndex) {
             utils.deleteObjectProperty(obj, change.path, change.value);
             break;
         case 'replace':
-            utils.setObjectProperty(obj, change.path, change.value, true);
+            utils.setObjectProperty(obj, change.path, utils.clone(change.value), true);
             break;
         case 'patch-text':
             const origin = utils.getObjectProperty(obj, change.path);
@@ -1217,9 +1217,9 @@ export function applyMapPatch(origin, changes, fieldPath, schemaIndex) {
             const target = isPlainObject(modified[change.id]) ? modified[change.id] : {};
             modified[change.id] = applyPatch(target, change, fieldPath, schemaIndex);
         } else if (change.op === 'replace' && modified.hasOwnProperty(change.id)) {
-            modified[change.id] = change.value;
+            modified[change.id] = utils.clone(change.value);
         } else if (change.op === 'add' && !modified.hasOwnProperty(change.id)) {
-            modified[change.id] = change.value;
+            modified[change.id] = utils.clone(change.value);
         }
     });
 
@@ -1843,7 +1843,35 @@ export function applyStringPatch(origin, patch) {
     } else if (typeof origin !== 'string') {
         origin = String(origin);
     }
+    if (Array.isArray(patch.replace) && patch.replace.length > 0) {
+        const intermediate = applyStringReplacementsAndDeletions(origin, patch);
+        return applySequencePatch(intermediate, {add: patch.add}, false);
+    }
     return applySequencePatch(origin, patch, false);
+}
+
+function applyStringReplacementsAndDeletions(origin, patch) {
+    // Original-indexed replacements and deletions are applied in one pass to avoid index drift.
+    const replacements = new Map();
+    patch.replace.forEach(([idx, value]) => {
+        if (idx >= 0 && idx < origin.length) {
+            replacements.set(idx, value);
+        }
+    });
+    const deletions = Array.isArray(patch.delete) ? patch.delete : [];
+    let result = '';
+    let i = 0;
+    let j = 0;
+    while (i < origin.length) {
+        if (j < deletions.length && deletions[j][0] === i) {
+            i += deletions[j][1];
+            j++;
+            continue;
+        }
+        result += replacements.has(i) ? replacements.get(i) : origin[i];
+        i++;
+    }
+    return result;
 }
 
 function applySequencePatch(origin, patch, isArray) {
@@ -1858,7 +1886,7 @@ function applySequencePatch(origin, patch, isArray) {
         patch.replace.forEach(([idx, value]) => {
             if (idx >= 0 && idx < result.length) {
                 if (isArray) {
-                    originClone[idx] = value;
+                    originClone[idx] = utils.clone(value);
                 } else {
                     originClone = originClone.substring(0, idx) + value + originClone.substring(idx+1);
                 }
@@ -1901,7 +1929,8 @@ function applySequencePatch(origin, patch, isArray) {
             const i = addition[0];
             const value = addition[1];
             if (isArray) {
-                result = result.slice(0, i).concat(value).concat(result.slice(i));
+                const clonedValue = utils.clone(value);
+                result = result.slice(0, i).concat(clonedValue).concat(result.slice(i));
             } else {
                 result = result.substring(0, i) + value + result.substring(i);
             }

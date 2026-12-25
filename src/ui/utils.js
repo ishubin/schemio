@@ -51,7 +51,10 @@ function formatDateAndTime(dateInMillis) {
 }
 
 function clone(obj) {
-    if (typeof obj === 'undefined' || obj === null) {
+    if (typeof obj === 'undefined') {
+        return undefined;
+    }
+    if (obj === null) {
         return null;
     }
     return JSON.parse(JSON.stringify(obj));
@@ -263,14 +266,20 @@ function forceDownload(fileName, contentType, content) {
  * @param {*} v2
  */
 function equals(v1, v2) {
+    if (v1 === v2) {
+        return true;
+    }
+    if (v1 === null || v2 === null) {
+        return false;
+    }
     const t1 = typeof v1;
     const t2 = typeof v2;
     if (t1 !== t2) {
         return false;
     }
 
-    if (Array.isArray(v1)) {
-        if (v1.length !== v2.length) {
+    if (Array.isArray(v1) || Array.isArray(v2)) {
+        if (!Array.isArray(v1) || !Array.isArray(v2) || v1.length !== v2.length) {
             return false;
         }
         for (let i = 0; i < v1.length; i++) {
@@ -282,7 +291,7 @@ function equals(v1, v2) {
     } else if (t1 === 'object') {
         for (let key in v1) {
             if (v1.hasOwnProperty(key)) {
-                if (!equals(v1[key], v2[key])) {
+                if (!v2.hasOwnProperty(key) || !equals(v1[key], v2[key])) {
                     return false;
                 }
             }
@@ -296,7 +305,7 @@ function equals(v1, v2) {
 
         return true;
     }
-    return v1 === v2;
+    return false;
 }
 
 function hashString(text) {
