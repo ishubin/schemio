@@ -1166,23 +1166,51 @@ function applyIdArrayPatch(obj, arrChange, rootPath, schemaIndex) {
         parentMap.set(item.id, parentItem);
     });
 
+    // Ops are applied in phases because add/mount sortOrder values are relative to
+    // the FINAL modified arrays, while the arrays mutate as ops are applied:
+    //   1. deletes and mount-demounts - all removals, against the original tree
+    //      (parentMap still describes the original parents at this point)
+    //   2. adds and mount-inserts - all insertions, in their original relative order;
+    //      generation emits siblings in array order and parents before children, so
+    //      per-parent insertions arrive in increasing sortOrder and land exactly
+    //   3. modifies and reorders - generated against the post-insertion state
+    const removals = [];
+    const insertions = [];
+    const rest = [];
     forEach(arrChange.changes, change => {
-        switch(change.op) {
-            case 'modify':
-                idArrayPatch.modify(itemMap, arr, change, rootPath, schemaIndex, fieldSchema);
-                break;
-            case 'reorder':
-                idArrayPatch.reorder(itemMap, arr, change, rootPath, schemaIndex, fieldSchema);
-                break;
-            case 'delete':
-                idArrayPatch.delete(itemMap, arr, change, rootPath, schemaIndex, fieldSchema, parentMap);
-                break;
-            case 'add':
-                idArrayPatch.add(itemMap, arr, change, rootPath, schemaIndex, fieldSchema);
-                break;
-            case 'mount':
-                idArrayPatch.mount(itemMap, arr, change, rootPath, schemaIndex, fieldSchema, parentMap);
-                break;
+        if (change.op === 'delete') {
+            removals.push(change);
+        } else if (change.op === 'mount') {
+            removals.push(change);
+            insertions.push(change);
+        } else if (change.op === 'add') {
+            insertions.push(change);
+        } else {
+            rest.push(change);
+        }
+    });
+
+    forEach(removals, change => {
+        if (change.op === 'delete') {
+            idArrayPatch.delete(itemMap, arr, change, rootPath, schemaIndex, fieldSchema, parentMap);
+        } else if (itemMap.has(change.id)) {
+            idArrayPatch.demount(arr, change.id, parentMap);
+        }
+    });
+
+    forEach(insertions, change => {
+        if (change.op === 'add') {
+            idArrayPatch.add(itemMap, arr, change, rootPath, schemaIndex, fieldSchema);
+        } else {
+            idArrayPatch.insertMounted(itemMap, arr, change, fieldSchema);
+        }
+    });
+
+    forEach(rest, change => {
+        if (change.op === 'modify') {
+            idArrayPatch.modify(itemMap, arr, change, rootPath, schemaIndex, fieldSchema);
+        } else if (change.op === 'reorder') {
+            idArrayPatch.reorder(itemMap, arr, change, rootPath, schemaIndex, fieldSchema);
         }
     });
 }
@@ -1230,13 +1258,13 @@ const idArrayPatch = {
         }
     },
 
-    mount(itemMap, array, change, rootPath, schemaIndex, fieldSchema, parentMap) {
-        if (!itemMap.has(change.id)) {
+    insertMounted(itemMap, array, change, fieldSchema) {
+        // The removal half of a mount runs in the removals phase (demount), so by
+        // now the item is detached and only needs to be inserted at its target position.
+        const item = itemMap.get(change.id);
+        if (!item) {
             return;
         }
-
-        idArrayPatch.demount(array, change.id, parentMap);
-        const item = itemMap.get(change.id);
 
         const parrentArray = idArrayPatch.findParentItem(itemMap, array, change.parentId, fieldSchema);
         if (!Array.isArray(parrentArray)) {
