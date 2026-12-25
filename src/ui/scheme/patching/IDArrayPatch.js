@@ -1,5 +1,7 @@
+import utils from "../../utils";
+import { forEach } from "../../collections";
 import { SchemaExplorer } from "./SchemaExplorer";
-import { ArrayIndex, traverseIdArrayLowestFirst } from "./ArrayIndex";
+import { ArrayIndex, traverseIdArray, traverseIdArrayLowestFirst } from "./ArrayIndex";
 
 /*
 
@@ -554,4 +556,248 @@ export function generateIdArrayReorderOperations(oldItems, modItems) {
     }
 
     return operations;
+}
+
+/**
+ * Applies an id-array patch to an object property.
+ *
+ * Operations are applied in phases because add/mount sortOrder values are
+ * relative to the FINAL modified arrays, while the arrays mutate as ops are
+ * applied:
+ *   1. deletes and mount-demounts - all removals, against the original tree
+ *   2. adds and mount-inserts - all insertions, in their original relative order
+ *   3. modifies and reorders - generated against the post-insertion state
+ *
+ * @param {Object} obj - the object containing the array (modified in place)
+ * @param {Object} arrChange - {path, op: 'patch-id-array', changes: [...]}
+ * @param {SchemaExplorer} explorer - schema explorer for the id-array field
+ * @param {function} applyChangeFn - (obj, change, explorer) => void
+ */
+export function applyIdArrayPatch(obj, arrChange, explorer, applyChangeFn) {
+    let arr = utils.getObjectProperty(obj, arrChange.path);
+
+    if (!Array.isArray(arr)) {
+        arr = [];
+        utils.setObjectProperty(obj, arrChange.path, arr, true);
+    }
+
+    const schema = explorer.schema;
+    const childrenField = schema.childrenField || null;
+
+    // Build index of existing items for fast lookup
+    const index = new ArrayIndex(arr, childrenField);
+
+    // Partition changes into application phases
+    const removals = [];
+    const insertions = [];
+    const rest = [];
+    forEach(arrChange.changes, change => {
+        if (change.op === 'delete') {
+            removals.push(change);
+        } else if (change.op === 'mount') {
+            removals.push(change);
+            insertions.push(change);
+        } else if (change.op === 'add') {
+            insertions.push(change);
+        } else {
+            rest.push(change);
+        }
+    });
+
+    // Phase 1: removals (deletes and mount-demounts)
+    forEach(removals, change => {
+        if (change.op === 'delete') {
+            demountItem(arr, index, change.id, childrenField);
+            index.itemTable.delete(change.id);
+        } else if (index.has(change.id)) {
+            demountItem(arr, index, change.id, childrenField);
+        }
+    });
+
+    // Phase 2: insertions (adds and mount-inserts)
+    forEach(insertions, change => {
+        if (change.op === 'add') {
+            addItem(arr, index, change, childrenField);
+        } else {
+            insertMountedItem(arr, index, change, childrenField);
+        }
+    });
+
+    // Phase 3: modifies and reorders
+    forEach(rest, change => {
+        if (change.op === 'modify') {
+            modifyItem(index, change, schema, applyChangeFn);
+        } else if (change.op === 'reorder') {
+            reorderItem(arr, index, change, childrenField);
+        }
+    });
+}
+
+/**
+ * Removes an item from its parent array.
+ *
+ * @param {Array} rootArray
+ * @param {ArrayIndex} index
+ * @param {string} itemId
+ * @param {string|null} childrenField
+ */
+function demountItem(rootArray, index, itemId, childrenField) {
+    const entry = index.get(itemId);
+    if (!entry) {
+        return;
+    }
+
+    let parentArray = rootArray;
+    if (entry.parentId) {
+        const parentEntry = index.get(entry.parentId);
+        if (parentEntry && childrenField) {
+            parentArray = parentEntry.item[childrenField];
+        }
+    }
+
+    if (!Array.isArray(parentArray)) {
+        return;
+    }
+
+    for (let i = 0; i < parentArray.length; i++) {
+        if (parentArray[i].id === itemId) {
+            parentArray.splice(i, 1);
+            return;
+        }
+    }
+}
+
+/**
+ * Adds a new item to the tree.
+ *
+ * @param {Array} rootArray
+ * @param {ArrayIndex} index
+ * @param {Object} change - {id, value, parentId, sortOrder}
+ * @param {string|null} childrenField
+ */
+function addItem(rootArray, index, change, childrenField) {
+    // Prevent adding items with duplicate IDs
+    if (index.has(change.id)) {
+        return;
+    }
+
+    const parentArray = findParentArray(rootArray, index, change.parentId, childrenField);
+    if (!Array.isArray(parentArray)) {
+        return;
+    }
+
+    const item = utils.clone(change.value);
+    if (childrenField && item.hasOwnProperty(childrenField)) {
+        item[childrenField] = [];
+    }
+
+    const itemInfo = {
+        id: change.id,
+        item,
+        parentId: change.parentId || null,
+        sortOrder: change.sortOrder
+    };
+    index.items.push(itemInfo);
+    index.itemTable.set(change.id, itemInfo);
+
+    parentArray.splice(Math.min(change.sortOrder, parentArray.length), 0, item);
+}
+
+/**
+ * Inserts a previously demounted item at its target position.
+ *
+ * @param {Array} rootArray
+ * @param {ArrayIndex} index
+ * @param {Object} change - {id, parentId, sortOrder}
+ * @param {string|null} childrenField
+ */
+function insertMountedItem(rootArray, index, change, childrenField) {
+    const entry = index.get(change.id);
+    if (!entry) {
+        return;
+    }
+
+    const parentArray = findParentArray(rootArray, index, change.parentId, childrenField);
+    if (!Array.isArray(parentArray)) {
+        return;
+    }
+
+    // Update the index entry with the new parent
+    entry.parentId = change.parentId || null;
+    entry.sortOrder = change.sortOrder;
+
+    parentArray.splice(Math.min(change.sortOrder, parentArray.length), 0, entry.item);
+}
+
+/**
+ * Applies modify changes to an item.
+ *
+ * @param {ArrayIndex} index
+ * @param {Object} change - {id, changes: [...]}
+ * @param {PatchSchema} schema - the id-array field schema
+ * @param {function} applyChangeFn - (obj, change, explorer) => void
+ */
+function modifyItem(index, change, schema, applyChangeFn) {
+    const entry = index.get(change.id);
+    if (!entry) {
+        return;
+    }
+
+    const itemSchema = {
+        type: 'object',
+        patching: ['modify'],
+        fields: schema.fields,
+        childrenField: schema.childrenField
+    };
+    const itemExplorer = new SchemaExplorer(itemSchema, []);
+
+    forEach(change.changes, modChange => {
+        applyChangeFn(entry.item, modChange, itemExplorer);
+    });
+}
+
+/**
+ * Reorders an item within its parent array.
+ *
+ * @param {Array} rootArray
+ * @param {ArrayIndex} index
+ * @param {Object} change - {id, parentId, sortOrder}
+ * @param {string|null} childrenField
+ */
+function reorderItem(rootArray, index, change, childrenField) {
+    const parentArray = findParentArray(rootArray, index, change.parentId, childrenField);
+    if (!Array.isArray(parentArray)) {
+        return;
+    }
+
+    const foundIdx = parentArray.findIndex(item => item.id === change.id);
+    if (foundIdx >= 0) {
+        const item = parentArray[foundIdx];
+        parentArray.splice(foundIdx, 1);
+        parentArray.splice(Math.min(change.sortOrder, parentArray.length), 0, item);
+    }
+}
+
+/**
+ * Finds the array that contains items for the given parent id.
+ *
+ * @param {Array} rootArray
+ * @param {ArrayIndex} index
+ * @param {string|null} parentId
+ * @param {string|null} childrenField
+ * @returns {Array|null}
+ */
+function findParentArray(rootArray, index, parentId, childrenField) {
+    if (parentId) {
+        const parentEntry = index.get(parentId);
+        if (parentEntry && childrenField) {
+            const parent = parentEntry.item;
+            if (!parent[childrenField]) {
+                parent[childrenField] = [];
+            }
+            return parent[childrenField];
+        }
+        return null;
+    }
+    return rootArray;
 }

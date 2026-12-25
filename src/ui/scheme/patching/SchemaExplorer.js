@@ -102,6 +102,30 @@ export class SchemaExplorer {
     }
 
     /**
+     * Navigates to a sub-schema at the given relative path, resolving
+     * conditional schemas against the provided object at each level.
+     * Used during patch application to find the schema for a change target.
+     * Throws an error if the path cannot be resolved in the schema.
+     *
+     * @param {Array<string>} path - relative path from current position
+     * @param {Object} [object] - the object at current position (for conditional resolution)
+     * @returns {SchemaExplorer}
+     */
+    navigate(path, object) {
+        let current = this;
+        let currentObj = object;
+        for (const segment of path) {
+            current = current.getField(segment, currentObj);
+            if (!current) {
+                const fullPath = this.fieldPath.concat(path).join('.');
+                throw new Error(`Cannot resolve schema for path "${fullPath}" at segment "${segment}"`);
+            }
+            currentObj = currentObj ? currentObj[segment] : undefined;
+        }
+        return current;
+    }
+
+    /**
      * Returns the first patching operation for this schema, or null if none.
      *
      * @returns {string|null}
@@ -172,3 +196,4 @@ function arrayTypeMatchesSchema(arr, schema) {
     }
     return matches;
 }
+

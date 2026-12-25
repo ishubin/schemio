@@ -164,7 +164,7 @@ import { stripAllHtml } from '../../htmlSanitize';
 import {registerElectronKeyEvents} from './keyboard.js';
 import {diagramImageExporter} from '../../ui/diagramExporter'
 import StoreUtils from '../../ui/store/StoreUtils.js';
-import { applySchemePatch } from '../../ui/scheme/SchemePatch.js';
+import { applySchemePatch } from '../../ui/scheme/patching/SchemePatch.js';
 import utils from '../../ui/utils.js';
 import { GIT_REVISION } from '../../git-revision.js';
 import { generateSchemePatch } from '../../ui/scheme/patching/SchemePatch.js';

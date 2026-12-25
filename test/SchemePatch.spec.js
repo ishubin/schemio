@@ -1,13 +1,13 @@
-import { applyArrayPatch, applyMapPatch, applySchemePatch, applyStringPatch, generatePatchStatistic } from '../src/ui/scheme/SchemePatch'
+import { generatePatchStatistic } from '../src/ui/scheme/patching/PatchStatistic';
 import expect from 'expect';
 import { forEach } from '../src/ui/collections';
 import { patchTestData } from './data/patch/patch-test-data';
 import fs from 'fs-extra';
 import { getSchemioDocSchema } from '../src/ui/scheme/SchemioDocSchema';
-import { generateSchemePatch } from '../src/ui/scheme/patching/SchemePatch';
-import { arrayLCS, generateStringPatch, stringLCS, leastMutationsForArray, generateArrayPatch } from '../src/ui/scheme/patching/LCSPatch';
-import { generateMapPatch } from '../src/ui/scheme/patching/MapPatch';
-import { generateObjectPatch } from '../src/ui/scheme/patching/ObjectPatch';
+import { generateSchemePatch, applySchemePatch } from '../src/ui/scheme/patching/SchemePatch';
+import { arrayLCS, generateStringPatch, stringLCS, leastMutationsForArray, generateArrayPatch, applyStringPatch, applyArrayPatch } from '../src/ui/scheme/patching/LCSPatch';
+import { generateMapPatch, applyMapPatch } from '../src/ui/scheme/patching/MapPatch';
+import { generateObjectPatch, applyObjectPatch } from '../src/ui/scheme/patching/ObjectPatch';
 import { SchemaExplorer } from '../src/ui/scheme/patching/SchemaExplorer';
 
 /**
@@ -828,7 +828,14 @@ describe('SchemaPatch.applyMapPatch', () => {
             }
         }];
 
-        const realModified = applyMapPatch(origin, patch, [], null);
+        const mapExplorer = new SchemaExplorer({
+            type: 'map',
+            patching: ['patch-map'],
+            fields: {
+                '*': {type: 'any', patching: ['auto', 'delete']}
+            }
+        });
+        const realModified = applyMapPatch(origin, patch, mapExplorer, applyObjectPatch);
         expect(realModified).toStrictEqual(expectedModified);
     });
 });

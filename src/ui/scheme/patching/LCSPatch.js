@@ -1,3 +1,4 @@
+import utils from "../../utils";
 import { tokenizeText } from "./tokenize";
 
 /**
@@ -353,4 +354,140 @@ export function objectEqualityOperator(a, b) {
     }
 
     return a === b;
+}
+
+/**
+ * Applies a string patch to an origin string.
+ *
+ * @param {String} origin
+ * @param {StringPatch} patch
+ * @returns {String} modified string
+ */
+export function applyStringPatch(origin, patch) {
+    if (origin === null || typeof origin === 'undefined') {
+        origin = '';
+    } else if (typeof origin !== 'string') {
+        origin = String(origin);
+    }
+    if (Array.isArray(patch.replace) && patch.replace.length > 0) {
+        const intermediate = applyStringReplacementsAndDeletions(origin, patch);
+        return applySequencePatch(intermediate, {add: patch.add}, false);
+    }
+    return applySequencePatch(origin, patch, false);
+}
+
+/**
+ * Applies original-indexed replacements and deletions in one pass
+ * to avoid index drift.
+ *
+ * @param {String} origin
+ * @param {StringPatch} patch
+ * @returns {String}
+ */
+function applyStringReplacementsAndDeletions(origin, patch) {
+    const replacements = new Map();
+    patch.replace.forEach(([idx, value]) => {
+        if (idx >= 0 && idx < origin.length) {
+            replacements.set(idx, value);
+        }
+    });
+    const deletions = Array.isArray(patch.delete) ? patch.delete : [];
+    let result = '';
+    let i = 0;
+    let j = 0;
+    while (i < origin.length) {
+        if (j < deletions.length && deletions[j][0] === i) {
+            i += deletions[j][1];
+            j++;
+            continue;
+        }
+        result += replacements.has(i) ? replacements.get(i) : origin[i];
+        i++;
+    }
+    return result;
+}
+
+/**
+ * Applies a sequence patch (add/delete/replace) to a string or array.
+ *
+ * @param {String|Array} origin
+ * @param {Object} patch
+ * @param {boolean} isArray
+ * @returns {String|Array}
+ */
+function applySequencePatch(origin, patch, isArray) {
+    let originClone = origin;
+    let result = origin;
+    if (isArray) {
+        originClone = utils.clone(origin);
+        result = originClone;
+    }
+
+    if (patch.replace && Array.isArray(patch.replace)) {
+        patch.replace.forEach(([idx, value]) => {
+            if (idx >= 0 && idx < result.length) {
+                if (isArray) {
+                    originClone[idx] = utils.clone(value);
+                } else {
+                    originClone = originClone.substring(0, idx) + value + originClone.substring(idx+1);
+                }
+            }
+        });
+    }
+
+    if (patch.delete && patch.delete.length > 0) {
+        const buffer = [];
+        let i = 0;
+        let j = 0;
+        while(i < result.length && j < patch.delete.length) {
+            if (patch.delete[j][0] === i) {
+                i += patch.delete[j][1]-1;
+                j++;
+                if (j >= patch.delete.length) {
+                    break;
+                }
+            } else {
+                buffer.push(result[i]);
+            }
+            i++;
+        }
+        if (isArray) {
+            result = buffer;
+        } else {
+            result = buffer.join('');
+        }
+        if (i < originClone.length) {
+            if (isArray) {
+                result = result.concat(originClone.slice(i+1))
+            } else {
+                result += originClone.substring(i+1);
+            }
+        }
+    }
+
+    if (patch.add && Array.isArray(patch.add)) {
+        patch.add.forEach(addition => {
+            const i = addition[0];
+            const value = addition[1];
+            if (isArray) {
+                const clonedValue = utils.clone(value);
+                result = result.slice(0, i).concat(clonedValue).concat(result.slice(i));
+            } else {
+                result = result.substring(0, i) + value + result.substring(i);
+            }
+        });
+    }
+
+    return result;
+}
+
+/**
+ * Applies an array patch to an origin array.
+ *
+ * @param {Array} origin
+ * @param {Object} patch
+ * @returns {Array} modified array
+ */
+export function applyArrayPatch(origin, patch) {
+    return applySequencePatch(origin, patch, true)
 }

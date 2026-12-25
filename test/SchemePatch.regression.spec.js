@@ -1,22 +1,23 @@
-import { applyArrayPatch, applyMapPatch, applySchemePatch, applyStringPatch } from '../src/ui/scheme/SchemePatch';
 import { fieldTypeMatchesSchema } from '../src/ui/scheme/SchemioDocSchema';
 import expect from 'expect';
 import utils from '../src/ui/utils';
-import { generateSchemePatch } from '../src/ui/scheme/patching/SchemePatch';
-import { generateArrayPatch } from '../src/ui/scheme/patching/LCSPatch';
-import { generateMapPatch as newGenerateMapPatch } from '../src/ui/scheme/patching/MapPatch';
-import { generateObjectPatch } from '../src/ui/scheme/patching/ObjectPatch';
+import { generateSchemePatch, applySchemePatch } from '../src/ui/scheme/patching/SchemePatch';
+import { generateArrayPatch, applyArrayPatch, applyStringPatch } from '../src/ui/scheme/patching/LCSPatch';
+import { generateMapPatch, applyMapPatch } from '../src/ui/scheme/patching/MapPatch';
+import { generateObjectPatch, applyObjectPatch } from '../src/ui/scheme/patching/ObjectPatch';
 import { SchemaExplorer } from '../src/ui/scheme/patching/SchemaExplorer';
 
-// Compatibility wrappers matching the old API signatures
-function generatePatchForObject(origin, modified, schema, fieldPath) {
-    return generateObjectPatch(origin, modified, new SchemaExplorer(schema, fieldPath || []));
-}
+// Recursive object patch generator passed to generateMapPatch
+const objectPatchGenerator = (o, m, e) => generateObjectPatch(o, m, e);
 
-function generateMapPatch(origin, modified, schema) {
-    return newGenerateMapPatch(origin, modified, new SchemaExplorer(schema, []),
-        (o, m, e) => generateObjectPatch(o, m, e));
-}
+// Permissive schema explorer for direct applyMapPatch tests
+const anyMapExplorer = new SchemaExplorer({
+    type: 'map',
+    patching: ['patch-map'],
+    fields: {
+        '*': {type: 'any', patching: ['auto', 'delete']}
+    }
+});
 
 
 const ids = (arr) => arr.map(id => ({ id }));
@@ -218,22 +219,29 @@ describe('SchemePatch regressions', () => {
     });
 
     describe('§2.4d generateMapPatch replace/add/auto branches', () => {
-        const replaceSchema = { patching: ['patch-map'], fields: { k: { type: 'any', patching: ['replace'] } } };
+        const replaceExplorer = new SchemaExplorer(
+            { patching: ['patch-map'], fields: { k: { type: 'any', patching: ['replace'] } } },
+            []
+        );
+        const autoExplorer = new SchemaExplorer(
+            { patching: ['patch-map'], fields: { k: { type: 'any', patching: ['auto'] } } },
+            []
+        );
 
         it('replace branch emits null assignments on any-type map values', () => {
-            const changes = generateMapPatch({ k: 'v' }, { k: null }, replaceSchema);
+            const changes = generateMapPatch({ k: 'v' }, { k: null }, replaceExplorer, objectPatchGenerator);
             expect(changes).toStrictEqual([ { id: 'k', op: 'replace', value: null } ]);
         });
 
         it('replace branch patches object->null without crashing', () => {
             let changes = null;
-            expect(() => { changes = generateMapPatch({ k: { a: 1 } }, { k: null }, replaceSchema); }).not.toThrow();
+            expect(() => { changes = generateMapPatch({ k: { a: 1 } }, { k: null }, replaceExplorer, objectPatchGenerator); }).not.toThrow();
             expect(changes).toStrictEqual([ { id: 'k', op: 'replace', value: null } ]);
         });
 
         it('replace branch clones values instead of sharing references with the modified doc', () => {
             const modified = { k: { a: 2 } };
-            const changes = generateMapPatch({ k: { a: 1 } }, modified, replaceSchema);
+            const changes = generateMapPatch({ k: { a: 1 } }, modified, replaceExplorer, objectPatchGenerator);
             expect(changes.length).toBe(1);
             expect(changes[0].value).not.toBe(modified.k);
             expect(changes[0].value).toStrictEqual({ a: 2 });
@@ -252,12 +260,12 @@ describe('SchemePatch regressions', () => {
         });
 
         it('replace branch distinguishes empty object->empty array', () => {
-            const changes = generateMapPatch({ k: {} }, { k: [] }, replaceSchema);
+            const changes = generateMapPatch({ k: {} }, { k: [] }, replaceExplorer, objectPatchGenerator);
             expect(changes).toStrictEqual([ { id: 'k', op: 'replace', value: [] } ]);
         });
 
         it('replace branch distinguishes numeric-key object->array with equal entries', () => {
-            const changes = generateMapPatch({ k: { 0: 'a', 1: 'b' } }, { k: ['a', 'b'] }, replaceSchema);
+            const changes = generateMapPatch({ k: { 0: 'a', 1: 'b' } }, { k: ['a', 'b'] }, replaceExplorer, objectPatchGenerator);
             expect(changes).toStrictEqual([ { id: 'k', op: 'replace', value: ['a', 'b'] } ]);
         });
 
@@ -274,9 +282,8 @@ describe('SchemePatch regressions', () => {
         });
 
         it('equal null map values generate no ops in replace and auto branches', () => {
-            const autoSchema = { patching: ['patch-map'], fields: { k: { type: 'any', patching: ['auto'] } } };
-            expect(generateMapPatch({ k: null }, { k: null }, replaceSchema)).toStrictEqual([]);
-            expect(generateMapPatch({ k: null }, { k: null }, autoSchema)).toStrictEqual([]);
+            expect(generateMapPatch({ k: null }, { k: null }, replaceExplorer, objectPatchGenerator)).toStrictEqual([]);
+            expect(generateMapPatch({ k: null }, { k: null }, autoExplorer, objectPatchGenerator)).toStrictEqual([]);
         });
     });
 
@@ -560,11 +567,11 @@ describe('SchemePatch regressions', () => {
                 id: 'slot1',
                 op: 'modify',
                 changes: [ { op: 'replace', path: ['text'], value: 'healed' } ]
-            } ], [], null);
+            } ], anyMapExplorer, applyObjectPatch);
             expect(applied).toStrictEqual({ slot1: { text: 'healed' } });
             const emptyModify = applyMapPatch({ slot1: null }, [ {
                 id: 'slot1', op: 'modify', changes: []
-            } ], [], null);
+            } ], anyMapExplorer, applyObjectPatch);
             expect(emptyModify).toStrictEqual({ slot1: {} });
         });
 
@@ -662,13 +669,13 @@ describe('SchemePatch regressions', () => {
             expect(fieldTypeMatchesSchema([], { type: 'array' })).toBe(true);
         });
 
-        it('generatePatchForObject does not conflate numeric-key objects and arrays', () => {
-            const schema = {
+        it('generateObjectPatch does not conflate numeric-key objects and arrays', () => {
+            const explorer = new SchemaExplorer({
                 type: 'object',
                 patching: ['modify'],
                 fields: { value: { type: 'any', patching: ['replace'] } }
-            };
-            const changes = generatePatchForObject({ value: { 0: 'a' } }, { value: ['a'] }, schema, []);
+            }, []);
+            const changes = generateObjectPatch({ value: { 0: 'a' } }, { value: ['a'] }, explorer);
             expect(changes).toStrictEqual([ { path: ['value'], op: 'replace', value: ['a'] } ]);
         });
 
@@ -678,7 +685,7 @@ describe('SchemePatch regressions', () => {
             const applied = applyMapPatch({ replace: { old: true } }, [
                 { id: 'add', op: 'add', value: added },
                 { id: 'replace', op: 'replace', value: replaced }
-            ], [], null);
+            ], anyMapExplorer, applyObjectPatch);
             applied.add.nested.value = 10;
             applied.replace.nested.value = 20;
             expect(added.nested.value).toBe(1);

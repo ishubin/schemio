@@ -1,10 +1,10 @@
 import utils from "../../utils";
-import { forEachObject } from "../../collections";
+import { forEach, forEachObject } from "../../collections";
 import { SchemaExplorer, fieldTypeMatchesSchema } from "./SchemaExplorer";
-import { generateIdArrayPatch } from "./IDArrayPatch";
-import { generateArrayPatch, generateStringPatch } from "./LCSPatch";
-import { generateMapPatch } from "./MapPatch";
-import { generateSetPatch } from "./SetPatch";
+import { generateIdArrayPatch, applyIdArrayPatch } from "./IDArrayPatch";
+import { generateArrayPatch, generateStringPatch, applyStringPatch, applyArrayPatch } from "./LCSPatch";
+import { generateMapPatch, applyMapPatch } from "./MapPatch";
+import { generateSetPatch, applySetPatch } from "./SetPatch";
 
 /**
  * @typedef {Object} PatchChange
@@ -437,4 +437,84 @@ function generateAutoPatch(originObject, modifiedObject, field, fieldPath, field
     });
 
     return ops;
+}
+
+/**
+ * Applies a list of patch changes to an object.
+ * Clones the origin before applying changes to avoid mutating the input.
+ *
+ * @param {Object} origin
+ * @param {Array<PatchChange>} changes
+ * @param {SchemaExplorer} explorer - schema explorer for the object
+ * @returns {Object} modified object
+ */
+export function applyObjectPatch(origin, changes, explorer) {
+    const clonedOrigin = utils.clone(origin);
+    if (!changes || changes.length === 0) {
+        return clonedOrigin;
+    }
+    const modifiedObject = utils.isPlainObject(clonedOrigin) ? clonedOrigin : {};
+    forEach(changes, change => {
+        applyChange(modifiedObject, change, explorer);
+    });
+    return modifiedObject;
+}
+
+/**
+ * Applies a single patch change to an object (modified in place).
+ *
+ * @param {Object} obj - the object to modify
+ * @param {PatchChange} change - the change to apply
+ * @param {SchemaExplorer} explorer - schema explorer for the object
+ */
+export function applyChange(obj, change, explorer) {
+    switch(change.op) {
+        case 'delete':
+            utils.deleteObjectProperty(obj, change.path, change.value);
+            break;
+        case 'replace':
+            utils.setObjectProperty(obj, change.path, utils.clone(change.value), true);
+            break;
+        case 'patch-text': {
+            const origin = utils.getObjectProperty(obj, change.path);
+            utils.setObjectProperty(obj, change.path, applyStringPatch(origin, change.patch), true);
+            break;
+        }
+        case 'patch-set': {
+            const origin = utils.getObjectProperty(obj, change.path);
+            const modified = applySetPatch(origin, change.changes);
+            utils.setObjectProperty(obj, change.path, modified, true);
+            break;
+        }
+        case 'patch-id-array': {
+            const fieldExplorer = explorer.navigate(change.path, obj);
+            applyIdArrayPatch(obj, change, fieldExplorer, applyChange);
+            break;
+        }
+        case 'modify': {
+            const targetObj = utils.getObjectProperty(obj, change.path);
+            const target = utils.isPlainObject(targetObj) ? targetObj : {};
+            const childExplorer = explorer.navigate(change.path, obj);
+            const modifiedObj = applyObjectPatch(target, change.changes, childExplorer);
+            utils.setObjectProperty(obj, change.path, modifiedObj, true);
+            break;
+        }
+        case 'patch-map': {
+            const originMap = utils.getObjectProperty(obj, change.path);
+            const map = utils.isPlainObject(originMap) ? originMap : {};
+            const mapExplorer = explorer.navigate(change.path, obj);
+            const modifiedMap = applyMapPatch(map, change.changes, mapExplorer, applyObjectPatch);
+            utils.setObjectProperty(obj, change.path, modifiedMap, true);
+            break;
+        }
+        case 'patch-array': {
+            if (change.patch) {
+                const originArray = utils.getObjectProperty(obj, change.path);
+                const array = Array.isArray(originArray) ? originArray : [];
+                const modifiedArray = applyArrayPatch(array, change.patch);
+                utils.setObjectProperty(obj, change.path, modifiedArray, true);
+            }
+            break;
+        }
+    }
 }

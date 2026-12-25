@@ -93,3 +93,47 @@ export function generateMapPatch(origin, modified, schemaExplorer, objectPatchGe
 
     return changes;
 }
+
+/**
+ * Applies map patch operations to an origin map object.
+ *
+ * @param {Object} origin
+ * @param {Array} changes - array of {id, op: 'delete'|'modify'|'replace'|'add', ...}
+ * @param {SchemaExplorer} explorer - schema explorer for the map field
+ * @param {function} applyObjectPatchFn - (origin, changes, explorer) => modifiedObject
+ * @returns {Object|null} modified map
+ */
+export function applyMapPatch(origin, changes, explorer, applyObjectPatchFn) {
+    if (origin === null || origin === undefined) {
+        return null;
+    }
+
+    if (!Array.isArray(changes)) {
+        return origin;
+    }
+
+    const modified = utils.clone(origin);
+
+    // Schema for patching individual map values: same fields as the map
+    // schema but treated as a plain object with modify patching.
+    const valueSchema = Object.assign({}, explorer.schema, {
+        type: 'object',
+        patching: ['modify']
+    });
+
+    changes.forEach(change => {
+        if (change.op === 'delete' && modified.hasOwnProperty(change.id)) {
+            delete modified[change.id];
+        } else if (change.op === 'modify' && modified.hasOwnProperty(change.id)) {
+            const target = utils.isPlainObject(modified[change.id]) ? modified[change.id] : {};
+            const valueExplorer = new SchemaExplorer(valueSchema, []);
+            modified[change.id] = applyObjectPatchFn(target, change.changes, valueExplorer);
+        } else if (change.op === 'replace' && modified.hasOwnProperty(change.id)) {
+            modified[change.id] = utils.clone(change.value);
+        } else if (change.op === 'add' && !modified.hasOwnProperty(change.id)) {
+            modified[change.id] = utils.clone(change.value);
+        }
+    });
+
+    return modified;
+}

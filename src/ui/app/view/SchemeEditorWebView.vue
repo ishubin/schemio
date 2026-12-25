@@ -107,7 +107,7 @@ import EditorEventBus from '../../components/editor/EditorEventBus';
 import {diagramImageExporter} from '../../diagramExporter';
 import SchemioEditorWebApp from '../../components/SchemioEditorWebApp.vue';
 import { createWebsocketDocumentWatcher } from '../../websocketwatcher';
-import { applySchemePatch } from '../../scheme/SchemePatch';
+import { applySchemePatch } from '../../scheme/patching/SchemePatch';
 import { generateSchemePatch } from '../../scheme/patching/SchemePatch';
 
 

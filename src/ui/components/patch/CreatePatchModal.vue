@@ -29,7 +29,7 @@
 <script>
 import Modal from '../Modal.vue';
 import SchemeSearchModal from '../editor/SchemeSearchModal.vue';
-import { generateSchemePatch } from '../../scheme/SchemePatch';
+import { generateSchemePatch } from '../../scheme/patching/SchemePatch';
 import { downloadContent } from '../../downloader';
 import PatchDetails from './PatchDetails.vue';
 import SchemeContainer from '../../scheme/SchemeContainer';
