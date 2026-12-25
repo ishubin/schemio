@@ -490,7 +490,7 @@ function generateIdArrayPatch(originItems, modifiedItems, patchSchemaEntry) {
                 return;
             }
             // also checking for field changes for items that were not removed
-            const itemSchema = {type: 'object', patching: ['modify'], fields: patchSchemaEntry.fields};
+            const itemSchema = {type: 'object', patching: ['modify'], fields: patchSchemaEntry.fields, childrenField: patchSchemaEntry.childrenField};
             const fieldChanges = generatePatchForObject(item, modEntry.item, itemSchema, []);
             if (fieldChanges.length > 0) {
                 operations.push({
@@ -692,13 +692,18 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
         if (modifiedObject.hasOwnProperty(name)) {
             fieldNames.add(name)
         } else {
-            const schemaField = patchSchema.fields ? patchSchema.fields[name] : null;
+            const hasNamedField = patchSchema.fields && patchSchema.fields.hasOwnProperty(name);
+            const hasWildcardField = patchSchema.fields && patchSchema.fields.hasOwnProperty('*');
+            const hasStructuralField = name === patchSchema.childrenField;
+            if (!hasNamedField && !hasWildcardField && !hasStructuralField) {
+                return; // fields outside the schema are never patched
+            }
+            const schemaField = hasNamedField ? patchSchema.fields[name] : null;
             if (schemaField && schemaField.type === 'ignored') {
                 return; // ignored fields are never patched
             }
-            // Schema-named patchable fields get their single delete op from
-            // generatePatchForField below; everything else (unknown fields,
-            // conditional fields, fields without patching methods) is deleted here.
+            // Named patchable fields are handled below; conditional fields,
+            // fields without patching methods, and wildcard-covered fields are deleted here.
             const handledBelow = schemaField &&
                 schemaField.type !== 'conditional' &&
                 Array.isArray(schemaField.patching) && schemaField.patching.length > 0;
