@@ -1852,6 +1852,8 @@ export function generateMapPatch(origin, modified, patchSchemaEntry) {
 
     const changes = [];
 
+    const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
     for (let key in origin) {
         const oHas = origin.hasOwnProperty(key);
         const mHas = modified.hasOwnProperty(key);
@@ -1878,12 +1880,30 @@ export function generateMapPatch(origin, modified, patchSchemaEntry) {
                     })
                 }
             } else {
-                const subChanges = generatePatchForObject(origin[key], modified[key], valuePatchSchema, []);
-                if (subChanges.length > 0) {
+                const oVal = origin[key];
+                const mVal = modified[key];
+                if (isPlainObject(oVal) && isPlainObject(mVal)) {
+                    const subChanges = generatePatchForObject(oVal, mVal, valuePatchSchema, []);
+                    if (subChanges.length > 0) {
+                        changes.push({
+                            id: key,
+                            op: 'modify',
+                            changes: subChanges
+                        });
+                    }
+                } else if (mVal === null) {
+                    // Null assignments are rejected — null is not a valid Schemio value.
+                    continue;
+                } else if (oVal === null || !valueEquals(oVal, mVal)) {
+                    // Primitives, arrays and type-changed values cannot be diffed
+                    // field-by-field (forEachObject no-ops on non-objects), so the
+                    // whole value is replaced. oVal === null is checked before
+                    // valueEquals to avoid the equals(null, object) crash; replacing
+                    // heals invalid origin data.
                     changes.push({
                         id: key,
-                        op: 'modify',
-                        changes: subChanges
+                        op: 'replace',
+                        value: utils.clone(mVal)
                     });
                 }
             }
