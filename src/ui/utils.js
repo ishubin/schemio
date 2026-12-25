@@ -72,8 +72,8 @@ function extendObject(originalObject, overrideObject) {
 
 
 /**
- * 
- * @param {object} obj 
+ *
+ * @param {object} obj
  * @param {string|Array} propertyPath - a dot separated path to a property inside a given object
  */
 function getObjectProperty(item, propertyPath) {
@@ -91,7 +91,7 @@ function getObjectProperty(item, propertyPath) {
             if (fieldName) {
                 if (i < objectPath.length - 1) {
                     field = field[fieldName];
-                    if (typeof field !== 'object') {
+                    if (field === null || typeof field !== 'object') {
                         // not doing anything since there is a conflict
                         return undefined;
                     }
@@ -118,8 +118,8 @@ function getObjectProperty(item, propertyPath) {
  * @param {*} value
  * @returns
  */
-function setObjectProperty(obj, propertyPath, value) {
-    changeObjectProperty(obj, propertyPath, value, false);
+function setObjectProperty(obj, propertyPath, value, healConflicts) {
+    changeObjectProperty(obj, propertyPath, value, false, healConflicts === true);
 }
 
 /**
@@ -130,7 +130,7 @@ function setObjectProperty(obj, propertyPath, value) {
  * @param {Boolean} shouldDelete
  * @returns
  */
-function changeObjectProperty(obj, propertyPath, value, shouldDelete) {
+function changeObjectProperty(obj, propertyPath, value, shouldDelete, healConflicts) {
     let objectPath = null;
     if (Array.isArray(propertyPath)) {
         objectPath = propertyPath;
@@ -146,9 +146,14 @@ function changeObjectProperty(obj, propertyPath, value, shouldDelete) {
             if (i < objectPath.length - 1) {
                 if (!field.hasOwnProperty(fieldName)) {
                     field[fieldName] = {};
+                } else if (field[fieldName] === null || (healConflicts && (typeof field[fieldName] !== 'object' || Array.isArray(field[fieldName])))) {
+                    if (shouldDelete || !healConflicts) {
+                        return;
+                    }
+                    field[fieldName] = {};
                 }
                 field = field[fieldName];
-                if (typeof field !== 'object') {
+                if (field === null || typeof field !== 'object') {
                     // not doing anything since there is a conflict
                     return;
                 }
@@ -188,7 +193,7 @@ function rotatePointAroundCenter(px, py, angle, cx, cy) {
 }
 
 function rotateVector(x, y, angle) {
-    const cs = Math.cos(angle * Math.PI / 180); 
+    const cs = Math.cos(angle * Math.PI / 180);
     const sn = Math.sin(angle * Math.PI / 180);
     return {
         x: x * cs - y * sn,
@@ -254,8 +259,8 @@ function forceDownload(fileName, contentType, content) {
 
 /**
  * Compares two objects for deep equality
- * @param {*} v1 
- * @param {*} v2 
+ * @param {*} v1
+ * @param {*} v2
  */
 function equals(v1, v2) {
     const t1 = typeof v1;

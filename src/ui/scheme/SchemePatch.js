@@ -352,6 +352,10 @@ function valueEquals(value1, value2) {
     return utils.equals(value1, value2);
 }
 
+function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function generateSetPatchOperations(originArr, modArr) {
     const ops = [];
     const originSet = new Set();
@@ -686,6 +690,12 @@ function generatePatch(originObject, modifiedObject, schema) {
  * @returns
  */
 export function generatePatchForObject(originObject, modifiedObject, patchSchema, fieldPath) {
+    if (!isPlainObject(modifiedObject)) {
+        return [];
+    }
+    if (!isPlainObject(originObject)) {
+        originObject = {};
+    }
     let ops = [];
     const fieldNames = new Set();
     forEachObject(originObject, (value, name) => {
@@ -736,20 +746,57 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
         }
         const op = fieldSchema.patching[0];
 
-        if (op !== 'replace' && op !== 'auto') {
-            if (
-                (typeof modifiedObject[field] !== typeof originObject[field] && (typeof originObject[field] === 'undefined' || originObject[field] === null))
-                || (originObject[field] === null && modifiedObject[field] !== null)
-            ) {
-                if (indexOf(fieldSchema.patching, 'replace') < 0) {
-                    throw new Error(`Cannot patch undefined object ("${field}") with ${op}`);
-                }
-                ops.push({
-                    op: 'replace',
-                    path: fieldPath.concat([field]),
-                    value: utils.clone(modifiedObject[field])
-                });
+        let originValue = originObject[field];
+        const modifiedValue = modifiedObject[field];
+        const hasModifiedValue = modifiedObject.hasOwnProperty(field);
+        let shouldHealOrigin = false;
+
+        if (op !== 'replace' && op !== 'auto' && hasModifiedValue) {
+            const modifiedContainerValid = (op !== 'modify' && op !== 'patch-map') || isPlainObject(modifiedValue);
+            const modifiedValueValid = modifiedValue !== null &&
+                typeof modifiedValue !== 'undefined' &&
+                fieldTypeMatchesSchema(modifiedValue, fieldSchema) &&
+                modifiedContainerValid;
+            if (!modifiedValueValid) {
                 return;
+            }
+
+            let originValueValid = originValue !== null &&
+                typeof originValue !== 'undefined' &&
+                fieldTypeMatchesSchema(originValue, fieldSchema);
+            if (op === 'patch-text') {
+                originValueValid = typeof originValue === 'string';
+            } else if (op === 'modify' || op === 'patch-map') {
+                originValueValid = isPlainObject(originValue);
+            } else if (op === 'patch-set' || op === 'patch-array' || op === 'patch-id-array') {
+                originValueValid = Array.isArray(originValue);
+            }
+
+            if (!originValueValid) {
+                if (indexOf(fieldSchema.patching, 'replace') >= 0) {
+                    ops.push({
+                        op: 'replace',
+                        path: fieldPath.concat([field]),
+                        value: utils.clone(modifiedValue)
+                    });
+                    return;
+                }
+                shouldHealOrigin = true;
+                // Diff against a valid empty value; apply heals the inconsistent origin.
+                if (op === 'patch-text') {
+                    originValue = originValue === null || typeof originValue === 'undefined' ? '' : String(originValue);
+                } else if (op === 'modify' || op === 'patch-map') {
+                    originValue = {};
+                } else if (op === 'patch-set' || op === 'patch-array' || op === 'patch-id-array') {
+                    originValue = [];
+                } else {
+                    ops.push({
+                        op: 'replace',
+                        path: fieldPath.concat([field]),
+                        value: utils.clone(modifiedValue)
+                    });
+                    return;
+                }
             }
         }
 
@@ -760,26 +807,40 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
                 op: 'delete',
             });
         } else if (op === 'replace') {
-            if (!valueEquals(originObject[field], modifiedObject[field]) && fieldTypeMatchesSchema(modifiedObject[field], fieldSchema)) {
+            if (!valueEquals(originValue, modifiedValue) && fieldTypeMatchesSchema(modifiedValue, fieldSchema)) {
                 ops.push({
                     path: fieldPath.concat([field]),
                     op: 'replace',
-                    value: utils.clone(modifiedObject[field])
+                    value: utils.clone(modifiedValue)
                 })
             }
         } else if (op === 'patch-text') {
-            if (!valueEquals(originObject[field], modifiedObject[field])) {
+            if (shouldHealOrigin || !valueEquals(originValue, modifiedValue)) {
                 ops.push({
                     path: fieldPath.concat([field]),
                     op: 'patch-text',
-                    patch: generateStringPatch(originObject[field], modifiedObject[field])
+                    patch: generateStringPatch(originValue, modifiedValue)
                 })
             }
-        } else if (op === 'modify' && originObject[field] && modifiedObject[field]) {
-            ops = ops.concat(generatePatchForObject(originObject[field], modifiedObject[field], fieldSchema, fieldPath.concat([field])));
+        } else if (op === 'modify' && originValue && modifiedValue) {
+            const changes = generatePatchForObject(
+                originValue,
+                modifiedValue,
+                fieldSchema,
+                shouldHealOrigin ? [] : fieldPath.concat([field])
+            );
+            if (shouldHealOrigin) {
+                ops.push({
+                    path: fieldPath.concat([field]),
+                    op: 'modify',
+                    changes: changes
+                });
+            } else {
+                ops = ops.concat(changes);
+            }
         } else if (op === 'patch-set') {
-            const changes = generateSetPatchOperations(originObject[field], modifiedObject[field]);
-            if (changes && changes.length > 0) {
+            const changes = generateSetPatchOperations(originValue, modifiedValue);
+            if (shouldHealOrigin || (changes && changes.length > 0)) {
                 ops.push({
                     path: fieldPath.concat([field]),
                     op: 'patch-set',
@@ -787,9 +848,9 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
                 });
             }
         } else if (op === 'patch-id-array') {
-            if (fieldTypeMatchesSchema(modifiedObject[field], fieldSchema)) {
-                const changes = generateIdArrayPatch(originObject[field], modifiedObject[field], fieldSchema);
-                if (changes && changes.length > 0) {
+            if (fieldTypeMatchesSchema(modifiedValue, fieldSchema)) {
+                const changes = generateIdArrayPatch(originValue, modifiedValue, fieldSchema);
+                if (shouldHealOrigin || (changes && changes.length > 0)) {
                     ops.push({
                         path: fieldPath.concat([field]),
                         op: 'patch-id-array',
@@ -798,8 +859,8 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
                 }
             }
         } else if (op === 'patch-map') {
-            const changes = generateMapPatch(originObject[field], modifiedObject[field], fieldSchema);
-            if (changes && changes.length > 0) {
+            const changes = generateMapPatch(originValue, modifiedValue, fieldSchema);
+            if (shouldHealOrigin || (changes && changes.length > 0)) {
                 ops.push({
                     path: fieldPath.concat([field]),
                     op: 'patch-map',
@@ -807,12 +868,14 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
                 });
             }
         } else if (op === 'patch-array') {
-            if (fieldTypeMatchesSchema(modifiedObject[field], fieldSchema)) {
-                const arrayPatch = generateArrayPatch(originObject[field], modifiedObject[field]);
-                if (arrayPatch && (
+            if (fieldTypeMatchesSchema(modifiedValue, fieldSchema)) {
+                const arrayPatch = generateArrayPatch(originValue, modifiedValue);
+                const hasChanges = arrayPatch && (
                     (arrayPatch.delete && arrayPatch.delete.length > 0) ||
-                    (arrayPatch.add && arrayPatch.add.length > 0)) ||
-                    (arrayPatch.replace && arrayPatch.replace.length > 0)) {
+                    (arrayPatch.add && arrayPatch.add.length > 0) ||
+                    (arrayPatch.replace && arrayPatch.replace.length > 0)
+                );
+                if (arrayPatch && (shouldHealOrigin || hasChanges)) {
                     ops.push({
                         path: fieldPath.concat([field]),
                         op: 'patch-array',
@@ -1066,7 +1129,11 @@ export function applySchemePatch(origin, patch) {
  * @param {SchemaIndex} schemaIndex
  */
 function applyPatch(origin, patch, fieldPath, schemaIndex) {
-    const modifiedObject = utils.clone(origin);
+    const clonedOrigin = utils.clone(origin);
+    if (!patch.changes || patch.changes.length === 0) {
+        return clonedOrigin;
+    }
+    const modifiedObject = isPlainObject(clonedOrigin) ? clonedOrigin : {};
     forEach(patch.changes, change => {
         applyChange(modifiedObject, change, fieldPath, schemaIndex);
     });
@@ -1080,11 +1147,11 @@ function applyChange(obj, change, rootPath, schemaIndex) {
             utils.deleteObjectProperty(obj, change.path, change.value);
             break;
         case 'replace':
-            utils.setObjectProperty(obj, change.path, change.value);
+            utils.setObjectProperty(obj, change.path, change.value, true);
             break;
         case 'patch-text':
             const origin = utils.getObjectProperty(obj, change.path);
-            utils.setObjectProperty(obj, change.path, applyStringPatch(origin, change.patch));
+            utils.setObjectProperty(obj, change.path, applyStringPatch(origin, change.patch), true);
             break;
         case 'patch-set':
             applySetPatch(obj, change);
@@ -1094,36 +1161,30 @@ function applyChange(obj, change, rootPath, schemaIndex) {
             break;
         case 'modify':
             const targetObj = utils.getObjectProperty(obj, change.path);
-            if (targetObj !== null && typeof targetObj !== 'undefined') {
-                const modifiedObj = applyPatch(targetObj, {changes: change.changes}, rootPath.concat(change.path), schemaIndex);
-                utils.setObjectProperty(obj, change.path, modifiedObj);
-            }
+            const target = isPlainObject(targetObj) ? targetObj : {};
+            const modifiedObj = applyPatch(target, {changes: change.changes}, rootPath.concat(change.path), schemaIndex);
+            utils.setObjectProperty(obj, change.path, modifiedObj, true);
             break;
         case 'patch-map':
             const originMap = utils.getObjectProperty(obj, change.path);
-            if (originMap !== null && typeof originMap !== 'undefined') {
-                const modifiedMap = applyMapPatch(originMap, change.changes, rootPath.concat(change.path), schemaIndex);
-                utils.setObjectProperty(obj, change.path, modifiedMap);
-            }
+            const map = isPlainObject(originMap) ? originMap : {};
+            const modifiedMap = applyMapPatch(map, change.changes, rootPath.concat(change.path), schemaIndex);
+            utils.setObjectProperty(obj, change.path, modifiedMap, true);
             break;
         case 'patch-array':
             if (change.patch) {
                 const originArray = utils.getObjectProperty(obj, change.path);
-                if (Array.isArray(originArray)) {
-                    const modifiedArray = applyArrayPatch(originArray, change.patch);
-                    utils.setObjectProperty(obj, change.path, modifiedArray);
-                }
+                const array = Array.isArray(originArray) ? originArray : [];
+                const modifiedArray = applyArrayPatch(array, change.patch);
+                utils.setObjectProperty(obj, change.path, modifiedArray, true);
             }
             break;
     }
 }
 
 function applySetPatch(obj, setPatchChange) {
-    let arr = utils.getObjectProperty(obj, setPatchChange.path);
-    if (!Array.isArray(arr)) {
-        return;
-    }
-
+    const origin = utils.getObjectProperty(obj, setPatchChange.path);
+    const arr = Array.isArray(origin) ? origin : [];
     const set = new Set(arr);
     forEach(setPatchChange.changes, change => {
         if (change.op === 'delete') {
@@ -1133,9 +1194,9 @@ function applySetPatch(obj, setPatchChange) {
         }
     });
 
-    arr = [];
-    set.forEach(value => arr.push(value));
-    utils.setObjectProperty(obj, setPatchChange.path, arr);
+    const modified = [];
+    set.forEach(value => modified.push(value));
+    utils.setObjectProperty(obj, setPatchChange.path, modified, true);
 }
 
 export function applyMapPatch(origin, changes, fieldPath, schemaIndex) {
@@ -1153,7 +1214,8 @@ export function applyMapPatch(origin, changes, fieldPath, schemaIndex) {
         if (change.op === 'delete' && modified.hasOwnProperty(change.id)) {
             delete modified[change.id];
         } else if (change.op === 'modify' && modified.hasOwnProperty(change.id)) {
-            modified[change.id] = applyPatch(modified[change.id], change, fieldPath, schemaIndex);
+            const target = isPlainObject(modified[change.id]) ? modified[change.id] : {};
+            modified[change.id] = applyPatch(target, change, fieldPath, schemaIndex);
         } else if (change.op === 'replace' && modified.hasOwnProperty(change.id)) {
             modified[change.id] = change.value;
         } else if (change.op === 'add' && !modified.hasOwnProperty(change.id)) {
@@ -1176,7 +1238,7 @@ function applyIdArrayPatch(obj, arrChange, rootPath, schemaIndex) {
 
     if (!Array.isArray(arr)) {
         arr = [];
-        utils.setObjectProperty(obj, arrChange.path, arr);
+        utils.setObjectProperty(obj, arrChange.path, arr, true);
     }
 
     const fieldSchema = schemaIndex.findRelevantFieldEntry(rootPath);
@@ -1776,6 +1838,11 @@ export function generateArrayPatch(originItems, modifiedItems) {
  * @returns {String} modified string that is a result of applying specified string patch to the origin string
  */
 export function applyStringPatch(origin, patch) {
+    if (origin === null || typeof origin === 'undefined') {
+        origin = '';
+    } else if (typeof origin !== 'string') {
+        origin = String(origin);
+    }
     return applySequencePatch(origin, patch, false);
 }
 
@@ -1866,8 +1933,6 @@ export function generateMapPatch(origin, modified, patchSchemaEntry) {
     valuePatchSchema.patching = ['modify'];
 
     const changes = [];
-
-    const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
     for (let key in origin) {
         const oHas = origin.hasOwnProperty(key);
