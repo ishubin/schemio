@@ -592,6 +592,9 @@ function generateIdArrayReorderOperations(oldItems, modItems) {
 
     const operations = [];
 
+    // Greedy pass: largest displacement first keeps the patch small
+    // (one move can fix the whole block)
+
     changes.forEach(change => {
         const idx = srcItemIds.indexOf(change.id);
         if (idx < 0) {
@@ -612,6 +615,36 @@ function generateIdArrayReorderOperations(oldItems, modItems) {
             sortOrder: modEntry.sortOrder
         });
     });
+
+    // Repair pass: the greedy pass moves each item at most once, so it can leave
+    // items misplaced. Repeatedly move the leftmost misplaced item into its final
+    // position until the order matches the target (converges in <= n iterations;
+    // exits immediately when the greedy pass already converged).
+    const targetIds = modItems.map(item => item.id);
+    for (let guard = 0; guard < srcItemIds.length; guard++) {
+        let mismatchIdx = -1;
+        for (let i = 0; i < srcItemIds.length; i++) {
+            if (srcItemIds[i] !== targetIds[i]) {
+                mismatchIdx = i;
+                break;
+            }
+        }
+        if (mismatchIdx < 0) {
+            break;
+        }
+        const wantedId = targetIds[mismatchIdx];
+        const fromIdx = srcItemIds.indexOf(wantedId);
+        if (fromIdx < 0) {
+            break; // id sets differ (invalid input) - bail out instead of looping
+        }
+        srcItemIds.splice(fromIdx, 1);
+        srcItemIds.splice(mismatchIdx, 0, wantedId);
+        operations.push({
+            id: wantedId,
+            op: 'reorder',
+            sortOrder: mismatchIdx
+        });
+    }
 
     return operations;
 }
