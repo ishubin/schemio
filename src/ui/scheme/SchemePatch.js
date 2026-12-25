@@ -1882,11 +1882,11 @@ export function generateMapPatch(origin, modified, patchSchemaEntry) {
             }
 
             if (fieldSchema && Array.isArray(fieldSchema.patching) && fieldSchema.patching[0] === 'replace') {
-                if (!valueEquals(origin[key], modified[key])) {
+                if (!objectEqualityOperator(origin[key], modified[key])) {
                     changes.push({
                         id: key,
                         op: 'replace',
-                        value: modified[key]
+                        value: utils.clone(modified[key])
                     })
                 }
             } else {
@@ -1901,15 +1901,8 @@ export function generateMapPatch(origin, modified, patchSchemaEntry) {
                             changes: subChanges
                         });
                     }
-                } else if (mVal === null) {
-                    // Null assignments are rejected — null is not a valid Schemio value.
-                    continue;
-                } else if (oVal === null || !valueEquals(oVal, mVal)) {
-                    // Primitives, arrays and type-changed values cannot be diffed
-                    // field-by-field (forEachObject no-ops on non-objects), so the
-                    // whole value is replaced. oVal === null is checked before
-                    // valueEquals to avoid the equals(null, object) crash; replacing
-                    // heals invalid origin data.
+                } else if (!objectEqualityOperator(oVal, mVal)) {
+                    // Values that cannot be diffed field-by-field need whole-value replacement.
                     changes.push({
                         id: key,
                         op: 'replace',
