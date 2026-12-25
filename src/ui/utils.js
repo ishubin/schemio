@@ -154,11 +154,14 @@ function changeObjectProperty(obj, propertyPath, value, shouldDelete) {
                 }
             } else {
                 // this is the lowest nested property
-                if (shouldDelete && field.hasOwnProperty(fieldName)) {
-                    delete field[fieldName];
-                } else {
-                    field[fieldName] = value;
+                if (shouldDelete) {
+                    if (field.hasOwnProperty(fieldName)) {
+                        delete field[fieldName];
+                    }
+                    // deleting a missing property is a no-op (previously it assigned null)
+                    return;
                 }
+                field[fieldName] = value;
                 return;
             }
         } else {

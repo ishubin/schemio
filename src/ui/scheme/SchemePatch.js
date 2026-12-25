@@ -692,7 +692,19 @@ export function generatePatchForObject(originObject, modifiedObject, patchSchema
         if (modifiedObject.hasOwnProperty(name)) {
             fieldNames.add(name)
         } else {
-            ops.push({op: 'delete', path: fieldPath.concat(name)})
+            const schemaField = patchSchema.fields ? patchSchema.fields[name] : null;
+            if (schemaField && schemaField.type === 'ignored') {
+                return; // ignored fields are never patched
+            }
+            // Schema-named patchable fields get their single delete op from
+            // generatePatchForField below; everything else (unknown fields,
+            // conditional fields, fields without patching methods) is deleted here.
+            const handledBelow = schemaField &&
+                schemaField.type !== 'conditional' &&
+                Array.isArray(schemaField.patching) && schemaField.patching.length > 0;
+            if (!handledBelow) {
+                ops.push({op: 'delete', path: fieldPath.concat(name)})
+            }
         }
     });
     forEachObject(modifiedObject, (value, name) => fieldNames.add(name));
