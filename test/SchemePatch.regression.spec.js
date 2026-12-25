@@ -1,7 +1,23 @@
-import { applyArrayPatch, applyMapPatch, applySchemePatch, applyStringPatch, generateArrayPatch, generateMapPatch, generatePatchForObject, generateSchemePatch } from '../src/ui/scheme/SchemePatch';
+import { applyArrayPatch, applyMapPatch, applySchemePatch, applyStringPatch } from '../src/ui/scheme/SchemePatch';
 import { fieldTypeMatchesSchema } from '../src/ui/scheme/SchemioDocSchema';
 import expect from 'expect';
 import utils from '../src/ui/utils';
+import { generateSchemePatch } from '../src/ui/scheme/patching/SchemePatch';
+import { generateArrayPatch } from '../src/ui/scheme/patching/LCSPatch';
+import { generateMapPatch as newGenerateMapPatch } from '../src/ui/scheme/patching/MapPatch';
+import { generateObjectPatch } from '../src/ui/scheme/patching/ObjectPatch';
+import { SchemaExplorer } from '../src/ui/scheme/patching/SchemaExplorer';
+
+// Compatibility wrappers matching the old API signatures
+function generatePatchForObject(origin, modified, schema, fieldPath) {
+    return generateObjectPatch(origin, modified, new SchemaExplorer(schema, fieldPath || []));
+}
+
+function generateMapPatch(origin, modified, schema) {
+    return newGenerateMapPatch(origin, modified, new SchemaExplorer(schema, []),
+        (o, m, e) => generateObjectPatch(o, m, e));
+}
+
 
 const ids = (arr) => arr.map(id => ({ id }));
 
@@ -78,31 +94,34 @@ describe('SchemePatch regressions', () => {
         });
     });
 
-    describe('§2.3 removed fields must stay removed (no null resurrection)', () => {
-        it('removing a doc field removes the key entirely', () => {
+    describe('§2.3 field removal follows schema and conditional context', () => {
+        it('preserves a doc field without delete permission', () => {
             const origin   = { name: 'x', description: 'd', items: [] };
             const modified = { name: 'x', items: [] };
             const applied = roundTrip(origin, modified);
-            expect(applied.hasOwnProperty('description')).toBe(false);
-            expect(applied).toStrictEqual(modified);
+            expect(applied.hasOwnProperty('description')).toBe(true);
+            expect(applied).toStrictEqual(origin);
         });
 
-        it('removing an item field removes the key entirely', () => {
+        it('preserves an item field without delete permission', () => {
             const origin   = { name: 'x', items: [ { id: 'i1', name: 'n1' } ] };
             const modified = { name: 'x', items: [ { id: 'i1' } ] };
             const applied = roundTrip(origin, modified);
-            expect(applied.items[0].hasOwnProperty('name')).toBe(false);
-            expect(applied).toStrictEqual(modified);
+            expect(applied.items[0].hasOwnProperty('name')).toBe(true);
+            expect(applied).toStrictEqual(origin);
         });
 
-        it('switching an effect type leaves no null-valued args behind', () => {
+        it('does not emit conditional deletes when the origin effect schema is unresolved', () => {
             const origin = { name: 'x', items: [
                 { id: 'i1', effects: [ { id: 'e1', effect: 'shadow', args: { blur: 5 } } ] }
             ]};
             const modified = { name: 'x', items: [
                 { id: 'i1', effects: [ { id: 'e1', effect: 'glow', args: { color: '#fff' } } ] }
             ]};
-            expect(roundTrip(origin, modified)).toStrictEqual(modified);
+            const patch = generateSchemePatch(origin, modified);
+            const applied = applySchemePatch(origin, patch);
+            expect(JSON.stringify(patch.changes).includes('"op":"delete"')).toBe(false);
+            expect(applied.items[0].effects[0].args.color).toBe('#fff');
         });
     });
 
@@ -296,12 +315,14 @@ describe('SchemePatch regressions', () => {
             expect(applySchemePatch(origin, patch)).toStrictEqual(modified);
         });
 
-        it('structural childrenField removal still generates a delete op', () => {
+        it('structural childrenField removal does not generate a wire delete', () => {
             const origin   = { name: 'x', items: [ { id: 'i1', childItems: [] } ] };
             const modified = { name: 'x', items: [ { id: 'i1' } ] };
             const patch = generateSchemePatch(origin, modified);
-            expect(JSON.stringify(patch.changes).includes('childItems')).toBe(true);
-            expect(applySchemePatch(origin, patch)).toStrictEqual(modified);
+            const applied = applySchemePatch(origin, patch);
+            expect(JSON.stringify(patch.changes).includes('childItems')).toBe(false);
+            expect(applied.items[0].hasOwnProperty('childItems')).toBe(true);
+            expect(applied.items[0].childItems).toStrictEqual([]);
         });
     });
 

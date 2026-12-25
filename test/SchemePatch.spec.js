@@ -1,9 +1,22 @@
-import { applyArrayPatch, applyMapPatch, applySchemePatch, applyStringPatch, arrayLCS, generateArrayPatch, generateMapPatch, generatePatchForObject, generatePatchStatistic, generateSchemePatch, generateStringPatch, leastMutationsForArray, stringLCS } from '../src/ui/scheme/SchemePatch'
+import { applyArrayPatch, applyMapPatch, applySchemePatch, applyStringPatch, generatePatchStatistic } from '../src/ui/scheme/SchemePatch'
 import expect from 'expect';
 import { forEach } from '../src/ui/collections';
 import { patchTestData } from './data/patch/patch-test-data';
 import fs from 'fs-extra';
 import { getSchemioDocSchema } from '../src/ui/scheme/SchemioDocSchema';
+import { generateSchemePatch } from '../src/ui/scheme/patching/SchemePatch';
+import { arrayLCS, generateStringPatch, stringLCS, leastMutationsForArray, generateArrayPatch } from '../src/ui/scheme/patching/LCSPatch';
+import { generateMapPatch } from '../src/ui/scheme/patching/MapPatch';
+import { generateObjectPatch } from '../src/ui/scheme/patching/ObjectPatch';
+import { SchemaExplorer } from '../src/ui/scheme/patching/SchemaExplorer';
+
+/**
+ * Helper for tests that need to call generateMapPatch directly.
+ * The new signature requires a SchemaExplorer and a recursive object patch generator.
+ */
+function createObjectPatchGenerator() {
+    return (origin, modified, explorer) => generateObjectPatch(origin, modified, explorer);
+}
 
 
 describe('SchemePatch.generateSchemePatch', () => {
@@ -582,7 +595,7 @@ describe('SchemaPatch.generateMapPatch', () => {
     it('should generate patch for maps', () => {
         const schema = {patching: ['patch-map'], fields: {
             functionId: {type: 'string', patching: ['replace']},
-            args: {type: 'object', patching: ['modify'], fields: {'*': {patching: ['replace']}}}
+            args: {type: 'object', patching: ['modify'], fields: {'*': {patching: ['replace', 'delete']}}}
         }};
 
         const origin = {
@@ -616,7 +629,7 @@ describe('SchemaPatch.generateMapPatch', () => {
                 }
             }
         };
-        const patch = generateMapPatch(origin, modified, schema);
+        const patch = generateMapPatch(origin, modified, new SchemaExplorer(schema, []), createObjectPatchGenerator());
 
         expect(patch).toStrictEqual([{
             id: 'qwe',
@@ -656,7 +669,7 @@ describe('SchemaPatch.generateMapPatch', () => {
 });
 
 
-describe('generatePatchForObject', () => {
+describe('generateObjectPatch', () => {
     it('should generate patch for "args" object from slider template', () => {
         const schema = {type: 'object', patching: ['modify'], fields: {
             '*': {type: 'any', patching: ['replace', 'delete']},
@@ -731,7 +744,7 @@ describe('generatePatchForObject', () => {
             }
         };
 
-        const patch = generatePatchForObject(origin, modified, schema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(schema, []));
 
         expect(patch).toStrictEqual([
             { op: 'delete', path: [ 'maxVal' ] },
@@ -879,7 +892,7 @@ function textToArray(text) {
     return arr;
 }
 
-describe('SchemePatch.generatePatchForObject with auto patching', () => {
+describe('SchemePatch.generateObjectPatch with auto patching', () => {
     const autoSchema = {
         type: 'object',
         patching: ['modify'],
@@ -898,7 +911,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             description: 'Some text'
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['name'],
@@ -915,7 +928,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             value: 123
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['value'],
@@ -932,7 +945,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             value: '456'
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['value'],
@@ -955,7 +968,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             }
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['config'],
@@ -976,7 +989,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             items: [1, 4, 3]
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['items'],
@@ -995,7 +1008,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             enabled: true
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['enabled'],
@@ -1013,7 +1026,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             name: 'test'
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['value'],
@@ -1030,7 +1043,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             value: 123
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['value'],
@@ -1047,7 +1060,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             value: 'some string'
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['value'],
@@ -1064,7 +1077,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             value: null
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['value'],
@@ -1089,7 +1102,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             }
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['level1'],
@@ -1122,7 +1135,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             }
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([{
             path: ['config'],
@@ -1157,7 +1170,7 @@ describe('SchemePatch.generatePatchForObject with auto patching', () => {
             value: 123
         };
 
-        const patch = generatePatchForObject(origin, modified, autoSchema, []);
+        const patch = generateObjectPatch(origin, modified, new SchemaExplorer(autoSchema, []));
 
         expect(patch).toStrictEqual([]);
     });

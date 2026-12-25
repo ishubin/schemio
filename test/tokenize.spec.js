@@ -1,4 +1,4 @@
-import { tokenizeText } from "../src/ui/scheme/tokenize";
+import { tokenizeText } from "../src/ui/scheme/patching/tokenize";
 import expect from 'expect';
 
 

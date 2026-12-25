@@ -19,11 +19,12 @@ import { fsClientProvider } from './app/client/fsClient';
 import { offlineClientProvider } from './app/client/offlineClient';
 import { testAST } from './templater/ast';
 import { Scope } from './templater/scope';
-import { generateMapPatch, generateSchemePatch } from './scheme/SchemePatch';
+import { generateMapPatch } from './scheme/SchemePatch';
 import { processJSONTemplate } from './templater/templater.js';
 import { defaultStarterTemplates } from './components/editor/DefaultStarterTemplates.js';
 import Shape from './components/editor/items/shapes/Shape.js';
 import store from './store/Store.js';
+import { generateSchemePatch } from './scheme/patching/SchemePatch.js';
 const sanitizeHtml = require('sanitize-html');
 
 Vue.use(VueRouter);

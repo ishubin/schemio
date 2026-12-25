@@ -107,7 +107,9 @@ import EditorEventBus from '../../components/editor/EditorEventBus';
 import {diagramImageExporter} from '../../diagramExporter';
 import SchemioEditorWebApp from '../../components/SchemioEditorWebApp.vue';
 import { createWebsocketDocumentWatcher } from '../../websocketwatcher';
-import { generateSchemePatch, applySchemePatch } from '../../scheme/SchemePatch';
+import { applySchemePatch } from '../../scheme/SchemePatch';
+import { generateSchemePatch } from '../../scheme/patching/SchemePatch';
+
 
 const DOCUMENT_UPDATE_WATCHER_MIN_TIME = 3000.0;
 
