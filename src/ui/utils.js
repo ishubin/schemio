@@ -51,7 +51,10 @@ function formatDateAndTime(dateInMillis) {
 }
 
 function clone(obj) {
-    if (typeof obj === 'undefined' || obj === null) {
+    if (typeof obj === 'undefined') {
+        return undefined;
+    }
+    if (obj === null) {
         return null;
     }
     return JSON.parse(JSON.stringify(obj));
@@ -72,8 +75,8 @@ function extendObject(originalObject, overrideObject) {
 
 
 /**
- * 
- * @param {object} obj 
+ *
+ * @param {object} obj
  * @param {string|Array} propertyPath - a dot separated path to a property inside a given object
  */
 function getObjectProperty(item, propertyPath) {
@@ -91,7 +94,7 @@ function getObjectProperty(item, propertyPath) {
             if (fieldName) {
                 if (i < objectPath.length - 1) {
                     field = field[fieldName];
-                    if (typeof field !== 'object') {
+                    if (field === null || typeof field !== 'object') {
                         // not doing anything since there is a conflict
                         return undefined;
                     }
@@ -118,8 +121,8 @@ function getObjectProperty(item, propertyPath) {
  * @param {*} value
  * @returns
  */
-function setObjectProperty(obj, propertyPath, value) {
-    changeObjectProperty(obj, propertyPath, value, false);
+function setObjectProperty(obj, propertyPath, value, healConflicts) {
+    changeObjectProperty(obj, propertyPath, value, false, healConflicts === true);
 }
 
 /**
@@ -130,7 +133,7 @@ function setObjectProperty(obj, propertyPath, value) {
  * @param {Boolean} shouldDelete
  * @returns
  */
-function changeObjectProperty(obj, propertyPath, value, shouldDelete) {
+function changeObjectProperty(obj, propertyPath, value, shouldDelete, healConflicts) {
     let objectPath = null;
     if (Array.isArray(propertyPath)) {
         objectPath = propertyPath;
@@ -146,19 +149,27 @@ function changeObjectProperty(obj, propertyPath, value, shouldDelete) {
             if (i < objectPath.length - 1) {
                 if (!field.hasOwnProperty(fieldName)) {
                     field[fieldName] = {};
+                } else if (field[fieldName] === null || (healConflicts && (typeof field[fieldName] !== 'object' || Array.isArray(field[fieldName])))) {
+                    if (shouldDelete || !healConflicts) {
+                        return;
+                    }
+                    field[fieldName] = {};
                 }
                 field = field[fieldName];
-                if (typeof field !== 'object') {
+                if (field === null || typeof field !== 'object') {
                     // not doing anything since there is a conflict
                     return;
                 }
             } else {
                 // this is the lowest nested property
-                if (shouldDelete && field.hasOwnProperty(fieldName)) {
-                    delete field[fieldName];
-                } else {
-                    field[fieldName] = value;
+                if (shouldDelete) {
+                    if (field.hasOwnProperty(fieldName)) {
+                        delete field[fieldName];
+                    }
+                    // deleting a missing property is a no-op (previously it assigned null)
+                    return;
                 }
+                field[fieldName] = value;
                 return;
             }
         } else {
@@ -185,7 +196,7 @@ function rotatePointAroundCenter(px, py, angle, cx, cy) {
 }
 
 function rotateVector(x, y, angle) {
-    const cs = Math.cos(angle * Math.PI / 180); 
+    const cs = Math.cos(angle * Math.PI / 180);
     const sn = Math.sin(angle * Math.PI / 180);
     return {
         x: x * cs - y * sn,
@@ -251,18 +262,24 @@ function forceDownload(fileName, contentType, content) {
 
 /**
  * Compares two objects for deep equality
- * @param {*} v1 
- * @param {*} v2 
+ * @param {*} v1
+ * @param {*} v2
  */
 function equals(v1, v2) {
+    if (v1 === v2) {
+        return true;
+    }
+    if (v1 === null || v2 === null) {
+        return false;
+    }
     const t1 = typeof v1;
     const t2 = typeof v2;
     if (t1 !== t2) {
         return false;
     }
 
-    if (Array.isArray(v1)) {
-        if (v1.length !== v2.length) {
+    if (Array.isArray(v1) || Array.isArray(v2)) {
+        if (!Array.isArray(v1) || !Array.isArray(v2) || v1.length !== v2.length) {
             return false;
         }
         for (let i = 0; i < v1.length; i++) {
@@ -274,7 +291,7 @@ function equals(v1, v2) {
     } else if (t1 === 'object') {
         for (let key in v1) {
             if (v1.hasOwnProperty(key)) {
-                if (!equals(v1[key], v2[key])) {
+                if (!v2.hasOwnProperty(key) || !equals(v1[key], v2[key])) {
                     return false;
                 }
             }
@@ -288,7 +305,7 @@ function equals(v1, v2) {
 
         return true;
     }
-    return v1 === v2;
+    return false;
 }
 
 function hashString(text) {
