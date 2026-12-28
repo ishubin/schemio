@@ -631,6 +631,39 @@ export function applyIdArrayPatch(obj, arrChange, explorer, applyChangeFn) {
             reorderItem(arr, index, change, childrenField);
         }
     });
+
+    // Normalize: an item with an empty children array is equivalent to one
+    // without the field. Remove emptied childrenField containers so the
+    // applied result matches the modified document.
+    cleanupEmptyChildren(arr, childrenField);
+}
+
+/**
+ * Recursively removes empty childrenField arrays from all items in the tree.
+ * The childrenField is structural — it is only ever modified as a side
+ * effect of add/delete/mount operations, never by direct patch ops.
+ *
+ * @param {Array} arr
+ * @param {string|null} childrenField
+ */
+function cleanupEmptyChildren(arr, childrenField) {
+    if (!childrenField || !Array.isArray(arr)) {
+        return;
+    }
+    for (let i = 0; i < arr.length; i++) {
+        const item = arr[i];
+        if (!item || typeof item !== 'object') {
+            continue;
+        }
+        const children = item[childrenField];
+        if (Array.isArray(children)) {
+            if (children.length === 0) {
+                delete item[childrenField];
+            } else {
+                cleanupEmptyChildren(children, childrenField);
+            }
+        }
+    }
 }
 
 /**

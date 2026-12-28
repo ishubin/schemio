@@ -112,7 +112,10 @@ describe('SchemePatch regressions', () => {
             expect(applied).toStrictEqual(origin);
         });
 
-        it('does not emit conditional deletes when the origin effect schema is unresolved', () => {
+        it('emits conditional deletes when switching from an unresolved origin schema', () => {
+            // 'shadow' is not a known effect (deprecated/removed from schema).
+            // Switching to 'glow' must clean up stale args so the server
+            // does not end up with mixed old+new properties.
             const origin = { name: 'x', items: [
                 { id: 'i1', effects: [ { id: 'e1', effect: 'shadow', args: { blur: 5 } } ] }
             ]};
@@ -121,8 +124,7 @@ describe('SchemePatch regressions', () => {
             ]};
             const patch = generateSchemePatch(origin, modified);
             const applied = applySchemePatch(origin, patch);
-            expect(JSON.stringify(patch.changes).includes('"op":"delete"')).toBe(false);
-            expect(applied.items[0].effects[0].args.color).toBe('#fff');
+            expect(applied).toStrictEqual(modified);
         });
     });
 
@@ -326,10 +328,25 @@ describe('SchemePatch regressions', () => {
             const origin   = { name: 'x', items: [ { id: 'i1', childItems: [] } ] };
             const modified = { name: 'x', items: [ { id: 'i1' } ] };
             const patch = generateSchemePatch(origin, modified);
-            const applied = applySchemePatch(origin, patch);
+            // childrenField is structural — never appears in the patch.
+            // It is only affected by add/delete/mount ops on items.
             expect(JSON.stringify(patch.changes).includes('childItems')).toBe(false);
-            expect(applied.items[0].hasOwnProperty('childItems')).toBe(true);
-            expect(applied.items[0].childItems).toStrictEqual([]);
+        });
+
+        it('normalizes empty childItems after demounting all children', () => {
+            const origin = { name: 'x', items: [
+                { id: 'i1', childItems: [ { id: 'c1' } ] }
+            ]};
+            const modified = { name: 'x', items: [
+                { id: 'i1' },
+                { id: 'c1' }
+            ]};
+            const patch = generateSchemePatch(origin, modified);
+            const applied = applySchemePatch(origin, patch);
+            // No wire delete for childItems in the patch
+            expect(JSON.stringify(patch.changes).includes('childItems')).toBe(false);
+            // But after demounting c1, i1's empty childItems is cleaned up
+            expect(applied).toStrictEqual(modified);
         });
     });
 

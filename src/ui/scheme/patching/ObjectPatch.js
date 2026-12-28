@@ -59,6 +59,9 @@ export function generateObjectPatch(origin, modified, explorer) {
         if (!hasNamedField && !hasWildcardField && !hasStructuralField) {
             return; // fields outside the schema are never patched
         }
+        if (hasStructuralField && !hasNamedField) {
+            return; // structural childrenField is managed by id-array patching, not wire deletes
+        }
         const fieldSchema = hasNamedField ? schema.fields[name] : null;
         if (fieldSchema && fieldSchema.type === 'ignored') {
             return; // ignored fields are never patched
@@ -168,10 +171,12 @@ export function generateObjectPatch(origin, modified, explorer) {
         }
 
         if (origin.hasOwnProperty(fieldName) && !modified.hasOwnProperty(fieldName)) {
-            ops.push({
-                path: fieldPath.concat([fieldName]),
-                op: 'delete',
-            });
+            if (fieldSchema.patching.indexOf('delete') >= 0) {
+                ops.push({
+                    path: fieldPath.concat([fieldName]),
+                    op: 'delete',
+                });
+            }
         } else if (op === 'replace') {
             if (!utils.equals(originValue, modifiedValue) && fieldTypeMatchesSchema(modifiedValue, fieldSchema)) {
                 ops.push({
