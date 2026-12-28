@@ -21,13 +21,18 @@ export class SchemaExplorer {
     /**
      * @param {PatchSchema} schema
      * @param {Array<string>} fieldPath
+     * @param {boolean} autoAncestry - true if this schema or any ancestor supports 'auto' patching
      */
-    constructor(schema, fieldPath = []) {
+    constructor(schema, fieldPath = [], autoAncestry = false) {
         /** @type {PatchSchema} */
         this.schema = schema;
 
         /** @type {Array<string>} */
         this.fieldPath = fieldPath;
+
+        /** @type {boolean} */
+        this.autoAncestry = autoAncestry ||
+            (Array.isArray(schema.patching) && schema.patching.indexOf('auto') >= 0);
     }
 
     /**
@@ -74,7 +79,7 @@ export class SchemaExplorer {
 
         const fieldPath = this.fieldPath.concat([name]);
         if (fieldSchema.type !== 'conditional') {
-            return new SchemaExplorer(fieldSchema, fieldPath);
+            return new SchemaExplorer(fieldSchema, fieldPath, this.autoAncestry);
         }
 
         // field schema is conditional
@@ -98,7 +103,7 @@ export class SchemaExplorer {
             return null;
         }
 
-        return new SchemaExplorer(conditionalSchema, fieldPath);
+        return new SchemaExplorer(conditionalSchema, fieldPath, this.autoAncestry);
     }
 
     /**
@@ -123,6 +128,84 @@ export class SchemaExplorer {
             currentObj = currentObj ? currentObj[segment] : undefined;
         }
         return current;
+    }
+
+    /**
+     * Checks whether a wire delete operation at the given path is permitted
+     * by the schema. Returns false for:
+     *   - unresolvable paths (field not in schema, no wildcard)
+     *   - structural childrenField targets (always skipped, even with
+     *     explicit delete permission)
+     *   - fields whose schema doesn't include 'delete' and have no
+     *     'auto' ancestry
+     *
+     * Conditional schemas are resolved against the current document state
+     * at each level, so permission reflects discriminator values as they
+     * exist at the time this delete is applied.
+     *
+     * @param {Array<string>} path - relative path from current position
+     * @param {Object} obj - the object at current position
+     * @returns {boolean}
+     */
+    canDelete(path, obj) {
+        if (!path || path.length === 0) {
+            return false;
+        }
+
+        let current = this;
+        let currentObj = obj;
+
+        // Walk intermediate segments
+        for (let i = 0; i < path.length - 1; i++) {
+            const segment = path[i];
+            if (segment === current.schema.childrenField) {
+                return false; // structural field, never via wire ops
+            }
+            const child = current.getField(segment, currentObj);
+            if (!child) {
+                // A conditional field whose discriminator doesn't resolve
+                // to any condition (e.g. deprecated shape/effect). The
+                // generator vetted this delete against the modified-side
+                // schema — trust it and allow the delete through so stale
+                // properties are cleaned up on the server.
+                const rawSchema = current.getFieldSchema(segment);
+                if (rawSchema && rawSchema.type === 'conditional') {
+                    return true;
+                }
+                return false; // truly unresolvable path
+            }
+            current = child;
+            currentObj = currentObj ? currentObj[segment] : undefined;
+        }
+
+        const lastSegment = path[path.length - 1];
+
+        // Structural childrenField: always skip direct wire deletes,
+        // even if a schema entry explicitly grants delete permission.
+        if (lastSegment === current.schema.childrenField) {
+            return false;
+        }
+
+        const fieldExplorer = current.getField(lastSegment, currentObj);
+        if (!fieldExplorer) {
+            // Same as above: unresolvable conditional — trust the generator.
+            const rawSchema = current.getFieldSchema(lastSegment);
+            if (rawSchema && rawSchema.type === 'conditional') {
+                return true;
+            }
+            // Field not in schema (no named entry, no wildcard). When the
+            // parent has auto ancestry, dynamic fields are covered by auto
+            // patching and may be deleted.
+            return current.autoAncestry;
+        }
+
+        // Auto ancestry (this field or any ancestor supports 'auto')
+        if (fieldExplorer.autoAncestry) {
+            return true;
+        }
+
+        // Explicit delete permission on the resolved field schema
+        return fieldExplorer.supportsOp('delete');
     }
 
     /**

@@ -359,7 +359,7 @@ export function generateIdArrayPatch(origin, modified, schemaExplorer, objectPat
                 fields: schema.fields,
                 childrenField: schema.childrenField
             };
-            const itemExplorer = new SchemaExplorer(itemSchema, []);
+            const itemExplorer = new SchemaExplorer(itemSchema, [], schemaExplorer.autoAncestry);
             const fieldChanges = objectPatchGenerator(item, modEntry.item, itemExplorer);
             if (fieldChanges.length > 0) {
                 ops.push({
@@ -626,7 +626,7 @@ export function applyIdArrayPatch(obj, arrChange, explorer, applyChangeFn) {
     // Phase 3: modifies and reorders
     forEach(rest, change => {
         if (change.op === 'modify') {
-            modifyItem(index, change, schema, applyChangeFn);
+            modifyItem(index, change, explorer, applyChangeFn);
         } else if (change.op === 'reorder') {
             reorderItem(arr, index, change, childrenField);
         }
@@ -767,22 +767,23 @@ function insertMountedItem(rootArray, index, change, childrenField) {
  *
  * @param {ArrayIndex} index
  * @param {Object} change - {id, changes: [...]}
- * @param {PatchSchema} schema - the id-array field schema
+ * @param {SchemaExplorer} explorer - schema explorer for the id-array field
  * @param {function} applyChangeFn - (obj, change, explorer) => void
  */
-function modifyItem(index, change, schema, applyChangeFn) {
+function modifyItem(index, change, explorer, applyChangeFn) {
     const entry = index.get(change.id);
     if (!entry) {
         return;
     }
 
+    const schema = explorer.schema;
     const itemSchema = {
         type: 'object',
         patching: ['modify'],
         fields: schema.fields,
         childrenField: schema.childrenField
     };
-    const itemExplorer = new SchemaExplorer(itemSchema, []);
+    const itemExplorer = new SchemaExplorer(itemSchema, [], explorer.autoAncestry);
 
     forEach(change.changes, modChange => {
         applyChangeFn(entry.item, modChange, itemExplorer);

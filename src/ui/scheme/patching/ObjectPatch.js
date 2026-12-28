@@ -475,7 +475,9 @@ export function applyObjectPatch(origin, changes, explorer) {
 export function applyChange(obj, change, explorer) {
     switch(change.op) {
         case 'delete':
-            utils.deleteObjectProperty(obj, change.path, change.value);
+            if (explorer.canDelete(change.path, obj)) {
+                utils.deleteObjectProperty(obj, change.path, change.value);
+            }
             break;
         case 'replace':
             utils.setObjectProperty(obj, change.path, utils.clone(change.value), true);
