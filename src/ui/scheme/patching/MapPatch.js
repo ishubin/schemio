@@ -1,5 +1,5 @@
 import utils from "../../utils";
-import { SchemaExplorer } from "./SchemaExplorer";
+import { SchemaExplorer, fieldTypeMatchesSchema } from "./SchemaExplorer";
 import { objectEqualityOperator } from "./LCSPatch";
 
 /**
@@ -54,7 +54,7 @@ export function generateMapPatch(origin, modified, schemaExplorer, objectPatchGe
         const fieldSchema = schemaExplorer.getFieldSchema(key);
 
         if (fieldSchema && Array.isArray(fieldSchema.patching) && fieldSchema.patching[0] === 'replace') {
-            if (!objectEqualityOperator(oVal, mVal)) {
+            if (!objectEqualityOperator(oVal, mVal) && fieldTypeMatchesSchema(mVal, fieldSchema)) {
                 changes.push({
                     id: key,
                     op: 'replace',
@@ -73,11 +73,14 @@ export function generateMapPatch(origin, modified, schemaExplorer, objectPatchGe
             }
         } else if (!objectEqualityOperator(oVal, mVal)) {
             // Values that cannot be diffed field-by-field need whole-value replacement.
-            changes.push({
-                id: key,
-                op: 'replace',
-                value: utils.clone(mVal)
-            });
+            // Validate against the entry schema when one exists.
+            if (!fieldSchema || fieldTypeMatchesSchema(mVal, fieldSchema)) {
+                changes.push({
+                    id: key,
+                    op: 'replace',
+                    value: utils.clone(mVal)
+                });
+            }
         }
     }
 

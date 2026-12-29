@@ -209,6 +209,72 @@ export class SchemaExplorer {
     }
 
     /**
+     * Checks whether a wire replace operation at the given path is permitted by the schema.
+     * Returns false for:
+     *   - unresolvable paths (field not in schema, no wildcard, no auto ancestry)
+     *   - structural childrenField targets
+     *   - fields whose schema doesn't support 'replace' and have no 'auto' ancestry
+     *   - values that fail schema type validation (e.g. null for concrete types, wrong primitive type)
+     *
+     * Null is valid for auto-patched and any/missing-type fields, invalid for concrete schema-driven fields.
+     *
+     * @param {Array<string>} path - relative path from current position
+     * @param {*} value - the replacement value
+     * @param {Object} obj - the object at current position
+     * @returns {boolean}
+     */
+    canReplace(path, value, obj) {
+        if (!path || path.length === 0) {
+            return false;
+        }
+
+        let current = this;
+        let currentObj = obj;
+
+        // Walk intermediate segments
+        for (let i = 0; i < path.length - 1; i++) {
+            const segment = path[i];
+            if (segment === current.schema.childrenField) {
+                return false;
+            }
+            const child = current.getField(segment, currentObj);
+            if (!child) {
+                const rawSchema = current.getFieldSchema(segment);
+                if (rawSchema && rawSchema.type === 'conditional') {
+                    return true; // option B: trust the generator
+                }
+                return false;
+            }
+            current = child;
+            currentObj = currentObj ? currentObj[segment] : undefined;
+        }
+
+        const lastSegment = path[path.length - 1];
+
+        if (lastSegment === current.schema.childrenField) {
+            return false;
+        }
+
+        const fieldExplorer = current.getField(lastSegment, currentObj);
+        if (!fieldExplorer) {
+            const rawSchema = current.getFieldSchema(lastSegment);
+            if (rawSchema && rawSchema.type === 'conditional') {
+                return true;
+            }
+            // Dynamic field: auto ancestry permits any replacement
+            return current.autoAncestry;
+        }
+
+        // Operation support: explicit 'replace' or auto ancestry
+        if (!fieldExplorer.supportsOp('replace') && !fieldExplorer.autoAncestry) {
+            return false;
+        }
+
+        // Value validation against the resolved schema
+        return fieldTypeMatchesSchema(value, fieldExplorer.schema);
+    }
+
+    /**
      * Returns the first patching operation for this schema, or null if none.
      *
      * @returns {string|null}

@@ -496,7 +496,9 @@ export function applyChange(obj, change, explorer) {
             }
             break;
         case 'replace':
-            utils.setObjectProperty(obj, change.path, utils.clone(change.value), true);
+            if (explorer.canReplace(change.path, change.value, obj)) {
+                utils.setObjectProperty(obj, change.path, utils.clone(change.value), true);
+            }
             break;
         case 'patch-text': {
             const origin = utils.getObjectProperty(obj, change.path);

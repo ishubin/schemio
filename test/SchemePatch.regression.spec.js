@@ -648,11 +648,11 @@ describe('SchemePatch regressions', () => {
             const patch = {
                 version: '1',
                 protocol: 'schemio/patch',
-                changes: [ { op: 'replace', path: ['style'], value: { backgroundColor: '#fff' } } ]
+                changes: [ { op: 'replace', path: ['scripts'], value: { main: { source: 'x' } } } ]
             };
             const applied = applySchemePatch(origin, patch);
-            applied.style.backgroundColor = '#MUTATED';
-            expect(patch.changes[0].value.backgroundColor).toBe('#fff');
+            applied.scripts.main.source = 'MUTATED';
+            expect(patch.changes[0].value.main.source).toBe('x');
         });
 
         it('applyStringPatch honors replace ops', () => {
