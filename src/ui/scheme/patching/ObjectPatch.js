@@ -29,9 +29,13 @@ import { generateSetPatch, applySetPatch } from "./SetPatch";
  * @param {Object} origin
  * @param {Object} modified
  * @param {SchemaExplorer} explorer
+ * @param {SchemaExplorer|null} originExplorer - origin-side schema explorer
+ *   for delete permission checks. When null, falls back to the modified-side
+ *   explorer. Used in cases when conditional schema switch to another due
+ *   a change in conditionalParentField.
  * @returns {Array<PatchChange>}
  */
-export function generateObjectPatch(origin, modified, explorer) {
+export function generateObjectPatch(origin, modified, explorer, originExplorer = null) {
     if (!utils.isPlainObject(modified)) {
         return [];
     }
@@ -41,6 +45,9 @@ export function generateObjectPatch(origin, modified, explorer) {
 
     const schema = explorer.schema;
     const fieldPath = explorer.fieldPath;
+    // Removals check permission against the origin-side schema.
+    // Additions and changes use the modified-side schema.
+    const deleteExplorer = originExplorer || explorer;
 
     const ops = [];
     const fieldNames = new Set();
@@ -68,12 +75,14 @@ export function generateObjectPatch(origin, modified, explorer) {
         }
         // Named patchable fields are handled below; conditional fields,
         // fields without patching methods, and wildcard-covered fields are
-        // deleted here.
+        // deleted here. Delete permission is checked against the origin-side schema
         const handledBelow = fieldSchema &&
             fieldSchema.type !== 'conditional' &&
             Array.isArray(fieldSchema.patching) && fieldSchema.patching.length > 0;
         if (!handledBelow) {
-            ops.push({op: 'delete', path: fieldPath.concat(name)});
+            if (deleteExplorer.canDelete([name], origin)) {
+                ops.push({op: 'delete', path: fieldPath.concat(name)});
+            }
         }
     });
 
@@ -171,7 +180,7 @@ export function generateObjectPatch(origin, modified, explorer) {
         }
 
         if (origin.hasOwnProperty(fieldName) && !modified.hasOwnProperty(fieldName)) {
-            if (fieldSchema.patching.indexOf('delete') >= 0) {
+            if (deleteExplorer.canDelete([fieldName], origin)) {
                 ops.push({
                     path: fieldPath.concat([fieldName]),
                     op: 'delete',
@@ -194,8 +203,11 @@ export function generateObjectPatch(origin, modified, explorer) {
                 });
             }
         } else if (op === 'modify' && originValue && modifiedValue) {
-            const childExplorer = new SchemaExplorer(fieldSchema, shouldHealOrigin ? [] : fieldPath.concat([fieldName]));
-            const changes = generateObjectPatch(originValue, modifiedValue, childExplorer);
+            const childExplorer = new SchemaExplorer(fieldSchema, shouldHealOrigin ? [] : fieldPath.concat([fieldName]), explorer.autoAncestry);
+            const childOriginExplorer = originExplorer
+                ? new SchemaExplorer(fieldSchema, shouldHealOrigin ? [] : fieldPath.concat([fieldName]), originExplorer.autoAncestry)
+                : null;
+            const changes = generateObjectPatch(originValue, modifiedValue, childExplorer, childOriginExplorer);
             if (shouldHealOrigin) {
                 ops.push({
                     path: fieldPath.concat([fieldName]),
@@ -284,7 +296,11 @@ export function generateObjectPatch(origin, modified, explorer) {
         if (!fieldExplorer) {
             return;
         }
-        const cOps = generateObjectPatch(origin[fieldName], modified[fieldName], fieldExplorer);
+        // Resolve the origin-side schema for delete permission checks.
+        // When the origin's discriminator is unresolvable, originExplorer
+        // is null and the nested call falls back to modified-side permissions
+        const originFieldExplorer = explorer.getField(fieldName, origin);
+        const cOps = generateObjectPatch(origin[fieldName], modified[fieldName], fieldExplorer, originFieldExplorer);
         if (cOps.length === 0) {
             return;
         }
