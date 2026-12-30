@@ -11,6 +11,7 @@ import { ASTAdd, ASTAssign, ASTBitShiftLeft, ASTBitShiftRight, ASTBitwiseAnd, AS
     ASTMod, ASTMultiply, ASTMultiplyWith, ASTNegate, ASTNot, ASTNotEqual, ASTPow, ASTSubtract,
 } from "./astoperators";
 import { ASTObjectFieldAccessor } from "./ASTObjectFieldAccessor";
+import { ASTObjectLiteral } from "./ASTObjectLiteral";
 import { ASTFunctionInvocation } from "./ASTFunctionInvocation";
 import { ASTFunctionDeclaration } from "./ASTFunctionDeclaration";
 import { ASTEncoder, ASTEncoderRecorder } from "./ASTEncoder";
@@ -318,6 +319,61 @@ class ASTParser extends TokenScanner {
     }
 
     /**
+     * Parses an object literal: { name: value, another: { nested: 1 } }
+     * @param {ScriptToken} groupToken - TOKEN_GROUP token with START_CURLY group code
+     * @returns {ASTObjectLiteral}
+     */
+    parseObjectLiteral(groupToken) {
+        const fields = [];
+        const scanner = new TokenScanner(groupToken.groupTokens);
+
+        while (scanner.hasMore()) {
+            scanner.skipNewlines();
+            if (!scanner.hasMore()) {
+                break;
+            }
+
+            const nameToken = scanner.scanToken();
+            if (nameToken.t !== TokenTypes.TERM) {
+                throw new SchemioScriptParseError(`Expected field name in object literal, got: ${nameToken.t} "${nameToken.text}"`, this.processedTextToToken(nameToken));
+            }
+
+            scanner.skipNewlines();
+            const colonToken = scanner.scanToken();
+            if (!colonToken || colonToken.t !== TokenTypes.COLON) {
+                throw new SchemioScriptParseError(`Expected ":" after field name "${nameToken.v}" in object literal`, this.processedTextToToken(colonToken || nameToken));
+            }
+
+            scanner.skipNewlines();
+
+            const valueTokens = [];
+            while (scanner.hasMore()) {
+                const token = scanner.peekToken();
+                if (token.t === TokenTypes.COMMA || token.t === TokenTypes.NEWLINE || token.t === TokenTypes.DELIMITER) {
+                    break;
+                }
+                valueTokens.push(scanner.scanToken());
+            }
+
+            if (valueTokens.length === 0) {
+                throw new SchemioScriptParseError(`Missing value for field "${nameToken.v}" in object literal`, this.processedTextToToken(nameToken));
+            }
+
+            fields.push({
+                name: nameToken.v,
+                value: parseAST(valueTokens, this.originalText)
+            });
+
+            const nextToken = scanner.peekToken();
+            if (nextToken && (nextToken.t === TokenTypes.COMMA || nextToken.t === TokenTypes.DELIMITER)) {
+                scanner.skipToken();
+            }
+        }
+
+        return new ASTObjectLiteral(fields);
+    }
+
+    /**
      * @returns {ASTNode}
      */
     parseTerm() {
@@ -337,6 +393,9 @@ class ASTParser extends TokenScanner {
                     return parseFunctionDeclarationUsing(token, this.scanToken(), this.originalText);
                 }
                 const expression = parseAST(token.groupTokens, this.originalText);
+                return this.parseTermGroup(expression);
+            } else if (token.groupCode === TokenTypes.START_CURLY) {
+                const expression = this.parseObjectLiteral(token);
                 return this.parseTermGroup(expression);
             } else {
                 throw new SchemioScriptParseError(`Unexpected token group "${token.v}"`, this.processedTextToToken(token));

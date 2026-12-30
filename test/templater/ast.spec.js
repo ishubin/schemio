@@ -759,6 +759,216 @@ describe('templater ast parser', () => {
 
 
 
+    it('should support object literals with simple values', () => {
+        const node = parseExpression(`
+            obj = {
+                name: "Some Name",
+                age: 27,
+                visible: true,
+                nothing: null
+            }
+            obj
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toStrictEqual({
+            name: 'Some Name',
+            age: 27,
+            visible: true,
+            nothing: null
+        });
+    });
+
+    it('should support nested object literals', () => {
+        const node = parseExpression(`
+            local myObj = {
+                name: "Some Name",
+                anotherObject: {
+                    num: 3,
+                    ops: List("1234", "234", "235")
+                }
+            }
+            myObj.anotherObject.num
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe(3);
+    });
+
+    it('should support accessing nested object literal fields', () => {
+        const node = parseExpression(`
+            local myObj = {
+                name: "Some Name",
+                anotherObject: {
+                    num: 3,
+                    ops: List("1234", "234", "235")
+                }
+            }
+            myObj.anotherObject.ops.get(0)
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe('1234');
+    });
+
+    it('should support object literals with expression values', () => {
+        const node = parseExpression(`
+            x = 10
+            obj = {
+                a: x + 5,
+                b: x * 2,
+                c: "value: " + x
+            }
+            obj
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toStrictEqual({
+            a: 15,
+            b: 20,
+            c: 'value: 10'
+        });
+    });
+
+    it('should support object literals referencing outer scope variables', () => {
+        const node = parseExpression(`
+            base = 100
+            obj = {
+                val: base + 1,
+                nested: {
+                    deep: base * 2
+                }
+            }
+            obj.nested.deep
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe(200);
+    });
+
+    it('should support object literals as function arguments', () => {
+        const node = parseExpression(`
+            func getName(o) {
+                o.name
+            }
+            getName({name: "John", age: 30})
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe('John');
+    });
+
+    it('should support object literals returned from functions', () => {
+        const node = parseExpression(`
+            func createPoint(x, y) {
+                return {x: x, y: y}
+            }
+            p = createPoint(3, 4)
+            p.x + p.y
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe(7);
+    });
+
+    it('should support field assignment on object literals', () => {
+        const node = parseExpression(`
+            obj = {a: 1, b: 2}
+            obj.a = 10
+            obj.c = 30
+            obj
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toStrictEqual({a: 10, b: 2, c: 30});
+    });
+
+    it('should support empty object literal', () => {
+        const node = parseExpression(`
+            obj = {}
+            obj
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toStrictEqual({});
+    });
+
+    it('should support object literal with trailing comma', () => {
+        const node = parseExpression(`
+            obj = {
+                a: 1,
+                b: 2,
+            }
+            obj
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toStrictEqual({a: 1, b: 2});
+    });
+
+    it('should support object literal fields separated by newlines without commas', () => {
+        const node = parseExpression(`
+            obj = {
+                a: 1
+                b: 2
+                c: 3
+            }
+            obj
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toStrictEqual({a: 1, b: 2, c: 3});
+    });
+
+    it('should support immediate field access on object literal', () => {
+        const node = parseExpression(`
+            x = {a: 5, b: {c: 10}}.b.c
+            x
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe(10);
+    });
+
+    it('should support object literal with array-like List values', () => {
+        const node = parseExpression(`
+            obj = {
+                items: List(1, 2, 3),
+                name: "test"
+            }
+            obj.items.size
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe(3);
+    });
+
+    it('should support object literals with string template values', () => {
+        const node = parseExpression(`
+            name = "World"
+            obj = {
+                greeting: \`Hello \${name}\`,
+                plain: "text"
+            }
+            obj.greeting
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe('Hello World');
+    });
+
+    it('should support multi-line expression values in object literals', () => {
+        const node = parseExpression(`
+            obj = {
+                result: 1 +
+                       2 +
+                       3,
+                name: "test"
+            }
+            obj.result
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe(6);
+    });
+
+    it('should fail parsing object literal with missing colon', () => {
+        expect(() => {
+            parseExpression('obj = {a 1}');
+        }).toThrowError('Expected ":" after field name "a" in object literal');
+    });
+
+    it('should fail parsing object literal with missing value', () => {
+        expect(() => {
+            parseExpression('obj = {a: }');
+        }).toThrowError('Missing value for field "a" in object literal');
+    });
+
     it('should support function declaration using "func" keyword', () => {
         const node = parseExpression(`
             func addTwoNumbers(n1, n2) {
@@ -800,6 +1010,47 @@ describe('templater ast parser', () => {
                 points: [{x: 5, y: 8}, {x: 45, y: -8}]
             }
         });
+    });
+
+    it('should convert object literal to JSON with "toJSON" function', () => {
+        const node = parseExpression(`
+            obj = {
+                name: "John",
+                age: 30,
+                visible: true,
+                nothing: null,
+                nested: {
+                    x: 1,
+                    y: 2
+                },
+                items: List(1, 2, 3),
+                point: Vector(5, 10)
+            }
+            toJSON(obj)
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toStrictEqual({
+            name: 'John',
+            age: 30,
+            visible: true,
+            nothing: null,
+            nested: {x: 1, y: 2},
+            items: [1, 2, 3],
+            point: {x: 5, y: 10}
+        });
+    });
+
+    it('should encode object literal to JSON string with "encodeJSON" function', () => {
+        const node = parseExpression(`
+            obj = {
+                a: 1,
+                b: {c: 2},
+                items: List("x", "y")
+            }
+            encodeJSON(obj)
+        `);
+        const result = node.evalNode(new Scope({}));
+        expect(result).toBe('{"a":1,"b":{"c":2},"items":["x","y"]}');
     });
 
     it('should negate an nested object', () => {
