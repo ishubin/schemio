@@ -68,7 +68,8 @@ x = (a = 1; b = 2; a + b); x*10
 - **List**: Ordered collection (similar to arrays)
 - **Map**: Key-value pairs (hash table)
 - **Set**: Collection of unique values
-- **Struct**: Custom complex objects
+- **Object Literal**: Inline JavaScript-style objects (`{key: value}`)
+- **Struct**: Custom complex objects with constructor functions
 
 ---
 
@@ -467,6 +468,100 @@ func someFunc() {
     let name = 'Sara'
     // ...
 }
+```
+
+---
+
+## Object Literals
+
+Create inline objects using JavaScript-style syntax with curly braces:
+
+### Basic Object Literal
+```js
+obj = {
+    name: "John",
+    age: 30,
+    visible: true
+}
+log(obj.name)  // "John"
+```
+
+### Nested Object Literals
+```js
+local myObj = {
+    name: "Some Name",
+    anotherObject: {
+        num: 3,
+        ops: List("1234", "234", "235")
+    }
+}
+log(myObj.anotherObject.num)  // 3
+log(myObj.anotherObject.ops.get(0))  // "1234"
+```
+
+### Expression Values
+Field values can be any expression, including references to outer scope variables:
+```js
+x = 10
+obj = {
+    a: x + 5,
+    b: x * 2,
+    c: "value: " + x,
+    nested: {
+        deep: x * 100
+    }
+}
+```
+
+### Field Separators
+Fields can be separated by commas, newlines, or both:
+```js
+// Comma-separated
+obj = {a: 1, b: 2, c: 3}
+
+// Newline-separated
+obj = {
+    a: 1
+    b: 2
+    c: 3
+}
+
+// Mixed (trailing comma allowed)
+obj = {
+    a: 1,
+    b: 2,
+}
+```
+
+### Modifying Object Fields
+```js
+obj = {a: 1, b: 2}
+obj.a = 10      // Modify existing field
+obj.c = 30      // Add new field
+```
+
+### Object Literals as Function Arguments and Return Values
+```js
+func getName(o) {
+    o.name
+}
+getName({name: "John", age: 30})  // "John"
+
+func createPoint(x, y) {
+    return {x: x, y: y}
+}
+p = createPoint(3, 4)
+log(p.x + p.y)  // 7
+```
+
+### Immediate Field Access
+```js
+x = {a: 5, b: {c: 10}}.b.c  // 10
+```
+
+### Empty Object
+```js
+obj = {}
 ```
 
 ---
@@ -922,6 +1017,7 @@ From highest to lowest:
 - **ASTFunctionInvocation**: Function call
 - **ASTExternalObjectLookup**: Item reference (@)
 - **ASTStringTemplate**: Templated string
+- **ASTObjectLiteral**: Inline object literal ({key: value})
 - **ASTStructNode**: Struct definition
 - **ASTLocalVariable**: Local variable declaration
 
@@ -977,6 +1073,23 @@ direction = (targetPos - pos).normalized()
 distance = pos.distance(targetPos)  // Note: Not built-in, would need custom implementation
 ```
 
+### Object Literal for Configuration
+```js
+// Group related values into a single object
+config = {
+    startPos: Vector(0, 0),
+    endPos: Vector(100, 50),
+    duration: 30,
+    easing: "linear"
+}
+
+// Pass as function argument
+func animate(cfg) {
+    // use cfg.startPos, cfg.endPos, etc.
+}
+animate(config)
+```
+
 ### Struct with Methods
 ```js
 struct Circle {
@@ -1002,7 +1115,7 @@ log(c.area())
 ## Limitations
 
 1. No native arrays (use List instead)
-2. No classes (use structs for similar functionality)
+2. No classes (use object literals for simple objects or structs for constructor-based types)
 3. No `this` keyword outside of struct methods
 4. No `new` operator (constructors are just functions)
 5. Limited error messages in some cases
@@ -1051,6 +1164,7 @@ if (item) {
 │ LIST: List(a,b,c)   list.map()   list.filter()                │
 │ MAP: Map(k1,v1,k2,v2)  map.get(k)  map.set(k,v)               │
 │ SET: Set(a,b,c)  set.has(a)  set.add(b)                       │
+│ OBJECT: {key: value, nested: {...}}  obj.field  obj.f = v     │
 │ STRUCT: struct Name { field: default, method() { ... } }      │
 │ MATH: abs()  min()  max()  pow()  sqrt()  PI()  rnd()         │
 │ COLOR: Color(r,g,b,a)  decodeColor(s)  color.gradient(c,t)    │
