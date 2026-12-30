@@ -148,6 +148,9 @@ function changeObjectProperty(obj, propertyPath, value, shouldDelete, healConfli
         if (fieldName) {
             if (i < objectPath.length - 1) {
                 if (!field.hasOwnProperty(fieldName)) {
+                    if (shouldDelete) {
+                        return;
+                    }
                     field[fieldName] = {};
                 } else if (field[fieldName] === null || (healConflicts && (typeof field[fieldName] !== 'object' || Array.isArray(field[fieldName])))) {
                     if (shouldDelete || !healConflicts) {
@@ -324,6 +327,10 @@ function hashString(text) {
     return hash;
 }
 
+function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 
 export default {
     formatDateAndTime,
@@ -340,5 +347,6 @@ export default {
     domFindAncestorByClassUntil,
     forceDownload,
     equals,
-    hashString
+    hashString,
+    isPlainObject
 };

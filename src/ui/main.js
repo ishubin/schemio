@@ -13,7 +13,8 @@ import { getBoundingBoxOfItems, localPointOnItem, localToWorldItemArea, worldPoi
 import { traverseItems } from './scheme/Item.js';
 import Dropdown from './components/Dropdown.vue';
 import MenuDropdown from './components/MenuDropdown.vue';
-import { applySchemePatch, generateSchemePatch, generatePatchIndex, generatePatchStatistic } from './scheme/SchemePatch.js';
+import { applySchemePatch } from './scheme/patching/SchemePatch.js';
+import { generatePatchIndex, generatePatchStatistic } from './scheme/patching/PatchStatistic.js';
 import { enrichSchemeWithDefaults } from './scheme/Scheme.js';
 import htmlSanitize from '../htmlSanitize.js';
 import RichTextEditor from './components/editor/text-editor/RichTextEditor.vue';
@@ -26,6 +27,7 @@ import { createWebsocketDocumentWatcher } from './websocketwatcher.js';
 import Shape from './components/editor/items/shapes/Shape.js';
 import SchemeContainer from './scheme/SchemeContainer.js';
 import { StoreConfig } from './store/StoreConfig.js';
+import { generateSchemePatch } from './scheme/patching/SchemePatch.js';
 
 const getObjectProperty = utils.getObjectProperty;
 

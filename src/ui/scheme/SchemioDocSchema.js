@@ -81,7 +81,7 @@ const baseSchema = {
                             argBinds: {type: 'object', patching: ['patch-map', 'replace'], fields: {
                                 '*'  : {type: 'object', patching: ['auto'] },
                             }},
-                            args   : {type: 'conditional', contidionalParentField: 'method', conditions: [ /* dynamically built */]}
+                            args   : {type: 'conditional', conditionalParentField: 'method', conditions: [ /* dynamically built */]}
                         }}
                     }}
                 }
@@ -157,17 +157,17 @@ const baseSchema = {
                             argBinds: {type: 'object', patching: ['patch-map', 'replace'], fields: {
                                 '*'  : {type: 'any', patching: ['auto'] },
                             }},
-                            args   : {type: 'conditional', contidionalParentField: 'method', conditions: [ /* dynamically built */]}
+                            args   : {type: 'conditional', conditionalParentField: 'method', conditions: [ /* dynamically built */]}
                         }}
                     }}
                 }},
-                shapeProps     : {type: 'conditional', contidionalParentField: 'shape', conditions: [ /* dynamically built */]},
+                shapeProps     : {type: 'conditional', conditionalParentField: 'shape', conditions: [ /* dynamically built */]},
                 effects: {type: 'array', of: 'object', patching: ['patch-id-array', 'replace'], fields: {
                     id     : {type: 'string'},
                     effect : {type: 'string', patching: ['replace']},
                     name   : {type: 'string', patching: ['patch-text', 'replace']},
                     cascade: {type: 'boolean', patching: ['replace']},
-                    args   : {type: 'conditional', contidionalParentField: 'effect', conditions: [ /* dynamically built */]}
+                    args   : {type: 'conditional', conditionalParentField: 'effect', conditions: [ /* dynamically built */]}
                 }},
                 autoLayout: {type: 'object', patching: ['modify', 'replace'], fields: {
                     on: {type: 'boolean', patching: ['replace']},
@@ -328,7 +328,7 @@ function createFieldSchemaForArg(argDef) {
     if (argDef.type === 'animation-functions') {
         schema = {type: 'map', of: 'object', patching: ['patch-map', 'replace', 'delete'], fields: {
             functionId: {type: 'string', patching: ['replace']},
-            args: {type: 'conditional', contidionalParentField: 'functionId', conditions: buildConditionsForAnimationFunctions()}
+            args: {type: 'conditional', conditionalParentField: 'functionId', conditions: buildConditionsForAnimationFunctions()}
         }};
     }
     if (argDef.type === 'animation-sections') {
