@@ -1,9 +1,11 @@
 {
   "name": "schemio",
-  "version": "0.32.2",
+  "version": "0.33.0",
   "description": "in browser app for creating interactive diagrams",
   "main": "dist/lib/schemio.js",
-  "files": ["dist/lib"],
+  "files": [
+    "dist/lib"
+  ],
   "scripts": {
     "prebuild": "echo \"export const GIT_REVISION = \\\"$(git rev-parse --short HEAD)\\\";\" > src/git-revision.js",
     "start": "nodemon --watch src/ --ignore 'src/git-revision.js' -e 'js, html, vue' --exec 'npm run build-app-dev; npm run build-standalone; npm run build-ui-static-app-dev; npm run build && node dist/server/server.js'",
