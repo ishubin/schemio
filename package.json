@@ -1,6 +1,6 @@
 {
   "name": "schemio",
-  "version": "0.33.1",
+  "version": "0.33.2",
   "description": "in browser app for creating interactive diagrams",
   "main": ".webpack/main",
   "exports": {
