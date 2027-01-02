@@ -78,7 +78,7 @@ export default {
         document.body.addEventListener('keydown', this.onGlobalKeydown);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('click', this.onBodyClick);
         document.body.removeEventListener('keydown', this.onGlobalKeydown);
     },

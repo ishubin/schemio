@@ -41,7 +41,7 @@
             @new-diagram-requested-for-item="$emit('new-diagram-requested-for-item', $event)"
             @patched-history-committed="onPatchedHistoryCommitted($event.scheme, $event.affinityId)"
         >
-            <template slot="overlay">
+            <template v-slot:overlay>
                 <slot name="overlay"></slot>
             </template>
         </SchemioEditorApp>
@@ -144,7 +144,7 @@ export default {
         EditorEventBus.screenTransformUpdated.$on(this.editorId, this.onScreenTransformUpdated);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.screenTransformUpdated.$off(this.editorId, this.onScreenTransformUpdated);
     },
 

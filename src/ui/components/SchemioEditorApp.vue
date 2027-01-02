@@ -40,7 +40,7 @@
             @context-menu-requested="$emit('context-menu-requested', $event)"
             @new-diagram-requested-for-item="$emit('new-diagram-requested-for-item', $event)"
         >
-            <template slot="overlay">
+            <template v-slot:overlay>
                 <slot name="overlay"></slot>
             </template>
         </SchemeEditor>
@@ -83,7 +83,7 @@
             @context-menu-requested="$emit('context-menu-requested', $event)"
             @new-diagram-requested-for-item="$emit('new-diagram-requested-for-item', $event)"
         >
-            <template slot="overlay">
+            <template v-slot:overlay>
                 <slot name="overlay"></slot>
             </template>
         </SchemeEditor>
@@ -110,8 +110,11 @@
 
                     <span class="btn btn-secondary" @click="patch.detailsModalShown = true">Show Changes</span>
 
-                    <span v-if="overridePatchControls" v-for="patchControl in patchControls"
-                        class="btn" :class="patchControl.css" @click="patchControl.click()">{{ patchControl.name }}</span>
+                    <template v-for="(patchControl, patchControlIdx) in patchControls" :key="patchControlIdx">
+                        <span v-if="overridePatchControls"
+                            class="btn" :class="patchControl.css" @click="patchControl.click()"
+                            >{{ patchControl.name }}</span>
+                    </template>
 
                     <span v-if="!overridePatchControls" class="btn btn-primary" @click="applyPatch">Apply</span>
                     <span v-if="!overridePatchControls" class="btn btn-danger" @click="cancelPatch">Cancel</span>
@@ -145,6 +148,7 @@ import Modal from './Modal.vue';
 import PatchDetails from './patch/PatchDetails.vue';
 import SchemeContainer from '../scheme/SchemeContainer';
 import EditorEventBus from './editor/EditorEventBus';
+import { markRaw } from 'vue';
 
 export default{
     components: {Debugger, SystemMessagePanel, SchemeEditor, ColorPicker, Modal, PatchDetails},
@@ -193,7 +197,7 @@ export default{
         EditorEventBus.patchedSchemeUpdated.$on(this.editorId, this.onPatchedSchemeUpdated);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.patchedSchemeUpdated.$off(this.editorId, this.onPatchedSchemeUpdated);
     },
 
@@ -238,8 +242,8 @@ export default{
                 this.patch.patchedScheme = applySchemePatch(this.scheme, patch);
                 this.$emit('patch-modified-generated', this.patch.patchedScheme);
                 this.showPatchModified();
-                this.patch.originSchemeContainer = new SchemeContainer(this.scheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath);
-                this.patch.modifiedSchemeContainer = new SchemeContainer(this.patch.patchedScheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath);
+                this.patch.originSchemeContainer = markRaw(new SchemeContainer(this.scheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath));
+                this.patch.modifiedSchemeContainer = markRaw(new SchemeContainer(this.patch.patchedScheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath));
                 this.$forceUpdate();
             }
         },

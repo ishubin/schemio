@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 import shortid from "shortid";
+import { markRaw } from "vue";
 import { forEachObject } from "../../../collections";
 import { traverseItems, traverseItemsConditionally } from "../../../scheme/Item";
 import { enrichItemWithDefaults } from "../../../scheme/ItemFixer";
@@ -204,7 +205,7 @@ export function compileItemTemplate(editorId, template, templateRef, schemeConta
         return compiledExpression;
     };
 
-    return {
+    return markRaw({
         name       : template.name,
         description: template.description,
         preview    : template.preview,
@@ -413,7 +414,7 @@ export function compileItemTemplate(editorId, template, templateRef, schemeConta
             });
             return args;
         }
-    };
+    });
 }
 
 /**

@@ -56,11 +56,11 @@
                 <input type="text" class="textfield" v-model="item.name" @input="emitChangeCommited('name')"/>
 
                 <h5>Tags</h5>
-                <vue-tags-input v-model="itemTag"
+                <tags-input v-model="itemTag"
                     :tags="itemTags"
                     :autocomplete-items="filteredItemTags"
                     @tags-changed="onItemTagChange"
-                    ></vue-tags-input>
+                    ></tags-input>
 
                 <h5>Description</h5>
                 <RichTextEditor :id="`floating-helper-panel-${item.id}`" :value="item.description" @changed="item.description = $event; commitSchemeChange('description')" />
@@ -83,7 +83,7 @@ import StylesMiniPalette from './properties/StylesMiniPalette.vue';
 import Modal from '../Modal.vue';
 import Shape from './items/shapes/Shape';
 import myMath from '../../myMath';
-import VueTagsInput from '@johmun/vue-tags-input';
+import TagsInput from '../TagsInput.vue';
 import { applyItemStyle } from './properties/ItemStyles';
 import LinksPanel from './properties/LinksPanel.vue';
 import {map} from '../../collections';
@@ -101,7 +101,7 @@ export default {
 
     components: {
         AdvancedColorEditor, StrokeControl, Modal,
-        RichTextEditor, VueTagsInput, StylesMiniPalette, LinksPanel
+        RichTextEditor, TagsInput, StylesMiniPalette, LinksPanel
     },
 
     mounted() {
@@ -112,7 +112,7 @@ export default {
         EditorEventBus.item.changed.specific.$on(this.editorId, this.item.id, this.onItemUpdated);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemUpdated);
     },
 

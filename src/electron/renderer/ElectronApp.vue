@@ -259,7 +259,7 @@ export default {
         registerElectronKeyEvents();
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         window.electronAPI.$off('navigator:entry-deleted', this.ipcOnFileTreeEntryDeleted);
         window.electronAPI.$off('navigator:open', this.ipcOnNavigatorOpen);
         window.electronAPI.$off('history:undo', this.undoHistoryForCurrentFile);

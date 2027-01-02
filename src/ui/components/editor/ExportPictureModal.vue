@@ -111,6 +111,7 @@ import {forEach} from '../../collections';
 import {diagramImageExporter} from '../../diagramExporter';
 import { traverseItems } from '../../scheme/Item';
 import { getBoundingBoxOfItems } from '../../scheme/ItemMath';
+import { markRaw } from 'vue';
 
 export default {
     props: {
@@ -124,7 +125,7 @@ export default {
     components: {Modal, NumberTextfield},
 
     data() {
-        const exporter = diagramImageExporter(this.items);
+        const exporter = markRaw(diagramImageExporter(this.items));
         let largestStrokeSize = 0;
         forEach(this.items, item => {
             if (!isNaN(item.shapeProps.strokeSize) && item.shapeProps.strokeSize > largestStrokeSize) {
@@ -191,7 +192,7 @@ export default {
     methods: {
         deselectItem() {
             this.selectedItem = null;
-            this.exporter = diagramImageExporter(this.items);
+            this.exporter = markRaw(diagramImageExporter(this.items));
             this.svgHtml = this.exporter.previewSvgHtml;
             this.viewBoxWidth = this.exporter.width + this.paddingRight;
             this.viewBoxHeight = this.exporter.height + this.paddingBottom;
@@ -206,7 +207,7 @@ export default {
         selectItem(item) {
             this.selectedItem = item;
             const bbox = getBoundingBoxOfItems([item]);
-            this.exporter = diagramImageExporter(this.items, bbox);
+            this.exporter = markRaw(diagramImageExporter(this.items, bbox));
             this.svgHtml = this.exporter.previewSvgHtml;
             this.viewBoxWidth = this.exporter.width + this.paddingRight;
             this.viewBoxHeight = this.exporter.height + this.paddingBottom;

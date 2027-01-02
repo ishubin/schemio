@@ -68,7 +68,7 @@ export default {
         document.body.addEventListener('click', this.onBodyClick);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChange);
         document.body.removeEventListener('click', this.onBodyClick);
     },

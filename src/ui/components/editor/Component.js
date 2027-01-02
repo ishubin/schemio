@@ -1,4 +1,5 @@
 import shortid from "shortid";
+import { markRaw } from "vue";
 import myMath from "../../myMath";
 import SchemeContainer, { createDefaultRectItem, getLocalBoundingBoxOfItems } from "../../scheme/SchemeContainer";
 import StoreUtils from "../../store/StoreUtils";
@@ -58,7 +59,6 @@ export function loadAndMountExternalComponent(schemeContainer, userEventBus, ite
         // linking to the same screen transform so that it is possible to zoom to items inside of component
         componentSchemeContainer.screenTransform = schemeContainer.screenTransform;
         componentSchemeContainer.screenSettings = schemeContainer.screenSettings;
-        componentSchemeContainer.prepareFrameAnimationsForItems();
 
         componentSchemeContainer.scheme.items.forEach(componentRootItem => {
             componentRootItem.meta.getParentEnvironment = () => {
@@ -70,7 +70,7 @@ export function loadAndMountExternalComponent(schemeContainer, userEventBus, ite
             }
         });
 
-        const componentUserEventBus = new UserEventBus(schemeContainer.editorId);
+        const componentUserEventBus = markRaw(new UserEventBus(schemeContainer.editorId));
 
         const w = Math.max(box.w, 0.00001);
         const h = Math.max(box.h, 0.00001);
@@ -121,7 +121,6 @@ export function loadAndMountExternalComponent(schemeContainer, userEventBus, ite
         overlayRect._childItems = [scaledContainer];
 
 
-        displacementContainer.meta.componentItemIdsForInit = componentSchemeContainer.indexUserEvents(componentUserEventBus, compilerErrorCallback);
         displacementContainer.meta.componentSchemeContainer = componentSchemeContainer;
         displacementContainer.meta.componentUserEventBus = componentUserEventBus;
 
@@ -131,6 +130,12 @@ export function loadAndMountExternalComponent(schemeContainer, userEventBus, ite
         }
 
         item._childItems = [overlayRect];
+
+        const attachedDisplacement = item._childItems[0]._childItems[0]._childItems[0];
+        const attachedContainer = attachedDisplacement.meta.componentSchemeContainer;
+        const attachedBus = attachedDisplacement.meta.componentUserEventBus;
+        attachedContainer.prepareFrameAnimationsForItems();
+        attachedDisplacement.meta.componentItemIdsForInit = markRaw(attachedContainer.indexUserEvents(attachedBus, compilerErrorCallback));
 
         const itemTransform = myMath.standardTransformWithArea(item.meta.transformMatrix, item.area);
         const nonIndexable = false;
@@ -150,8 +155,8 @@ export function loadAndMountExternalComponent(schemeContainer, userEventBus, ite
         userEventBus.emitItemEvent(item.id, COMPONENT_LOADED_EVENT);
 
         return {
-            schemeContainer: componentSchemeContainer,
-            userEventBus: componentUserEventBus,
+            schemeContainer: attachedContainer,
+            userEventBus: attachedBus,
         };
     })
     .catch(err => {

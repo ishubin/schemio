@@ -255,6 +255,7 @@ import ElementPicker from '../ElementPicker.vue';
 import Dropdown from '../../Dropdown.vue';
 import Shape from '../items/shapes/Shape';
 import NumberTextfield from '../../NumberTextfield.vue';
+import { markRaw } from 'vue';
 
 const validItemFieldPaths = new Set(['area', 'opacity', 'selfOpacity', 'visible', 'shapeProps']);
 
@@ -479,7 +480,7 @@ export default {
         EditorEventBus.schemeRebased.$on(this.editorId, this.onSchemeRebased);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.schemeChangeCommitted.$off(this.editorId, this.onSchemeChange);
         EditorEventBus.historyRestored.$off(this.editorId, this.onHistoryRestored);
         EditorEventBus.item.changed.any.$off(this.editorId, this.onFramePlayerChanged);
@@ -670,7 +671,7 @@ export default {
             }
 
             if (this.isRecording) {
-                this.originSchemeContainer = new SchemeContainer(utils.clone(this.schemeContainer.scheme), this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath);
+                this.originSchemeContainer = markRaw(new SchemeContainer(utils.clone(this.schemeContainer.scheme), this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath));
             }
         },
 
@@ -925,7 +926,7 @@ export default {
         startRecording() {
             this.isRecording = true;
             this.$emit('recording-state-updated', true);
-            this.originSchemeContainer = new SchemeContainer(utils.clone(this.schemeContainer.scheme), this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath);
+            this.originSchemeContainer = markRaw(new SchemeContainer(utils.clone(this.schemeContainer.scheme), this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath));
         },
 
         stopRecording() {

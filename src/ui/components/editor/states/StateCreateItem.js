@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import State from './State.js';
-import StoreUtils from '../../../store/StoreUtils';
 import Shape from '../items/shapes/Shape.js';
 import { traverseItems } from '../../../scheme/Item.js';
 import EditorEventBus from '../EditorEventBus.js';
@@ -61,7 +60,7 @@ export default class StateCreateItem extends State {
     }
 
     mouseMove(x, y, mx, my, object, event) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
         if (this.addedToScheme) {
             if (event.buttons === 0) {
                 // no buttons are pressed so it should cancel the dragging state
@@ -89,7 +88,7 @@ export default class StateCreateItem extends State {
             this.reset();
             this.listener.onCancel(this.name);
         }
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
     }
 
     cancel() {

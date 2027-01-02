@@ -28,7 +28,7 @@
                         </template>
                 </template>
                 <div v-else class="bottom-panel-status-bar-menu">
-                    <template v-for="tab in tabs">
+                    <template v-for="(tab, tabIdx) in tabs" :key="tabIdx">
                         <template v-if="!tab.disabled">
                             <span class="icon" @click="selectTabFromCollapsed(tab)" :title="tab.name">
                                 <i v-if="tab.iconClass" :class="tab.iconClass"></i>

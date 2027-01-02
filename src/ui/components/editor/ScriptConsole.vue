@@ -36,7 +36,7 @@ export default {
         EditorEventBus.scriptLog.$on(this.editorId, this.addLogEntry);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.scriptLog.$off(this.editorId, this.addLogEntry);
     },
 

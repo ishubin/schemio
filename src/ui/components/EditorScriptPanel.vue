@@ -45,7 +45,7 @@ export default {
     beforeMount() {
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
     },
 
     data() {

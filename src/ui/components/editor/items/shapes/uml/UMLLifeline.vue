@@ -239,7 +239,7 @@ export default {
         EditorEventBus.item.changed.specific.$on(this.editorId, this.item.id, this.onItemChanged);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChanged);
     },
 

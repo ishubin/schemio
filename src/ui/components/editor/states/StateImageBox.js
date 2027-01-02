@@ -109,7 +109,7 @@ export default class StateImageBox extends State {
             this.editBox,
             this.editBoxOriginalArea,
             this.originalPoint,
-            this.store,
+            this.editorId,
             null, // no snapper
             x, y, draggerEdges);
     }

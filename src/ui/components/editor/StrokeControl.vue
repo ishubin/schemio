@@ -56,7 +56,7 @@ export default {
         EditorEventBus.item.changed.specific.$on(this.editorId, this.item.id, this.onItemChanged);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('click', this.onBodyClick);
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChanged);
         EditorEventBus.colorControlToggled.$emit(this.editorId, false);

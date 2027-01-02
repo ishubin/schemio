@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import { findKey } from './collections';
-import Vue from 'vue';
 
 
 
@@ -60,14 +59,30 @@ export function identifyKeyPress(event) {
     return findKey(keyMap, check => check(event));
 }
 
-const keyEventBus = new Vue({});
+const keyEventBus = (() => {
+    const listeners = [];
+    return {
+        on(callback) {
+            listeners.push(callback);
+        },
+        off(callback) {
+            const idx = listeners.indexOf(callback);
+            if (idx !== -1) {
+                listeners.splice(idx, 1);
+            }
+        },
+        emit(...args) {
+            listeners.slice().forEach(cb => cb(...args));
+        }
+    };
+})();
 
 export function registerKeyPressHandler(callback) {
-    keyEventBus.$on('key-press', callback);
+    keyEventBus.on(callback);
 }
 
 export function deregisterKeyPressHandler(callback) {
-    keyEventBus.$off('key-press', callback);
+    keyEventBus.off(callback);
 }
 
 let lastKeyPressed = null;
@@ -101,7 +116,7 @@ function handleKeyPress(event, isDown) {
             }
         }
 
-        keyEventBus.$emit('key-press', isDown, key, {
+        keyEventBus.emit(isDown, key, {
             ctrlCmdPressed: event.metaKey || event.ctrlKey
         }, event);
     }
@@ -109,7 +124,7 @@ function handleKeyPress(event, isDown) {
 
 export function simulateKeyPress(key, isControlPressed) {
     if (document.activeElement === document.body) {
-        keyEventBus.$emit('key-press', true, key, {
+        keyEventBus.emit(true, key, {
             ctrlCmdPressed: isControlPressed
         });
     }

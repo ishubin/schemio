@@ -4,27 +4,31 @@
 <template>
     <div class="scheme-editor-view" :class="{'diagram-404-view': is404}">
         <schemio-header>
-            <div slot="middle-section">
-                <ul class="header-breadcrumbs">
-                    <li v-for="(crumb,  crumbIdx) in breadcrumbs">
-                        <router-link v-if="crumb.kind === 'dir'" :to="`${routePrefix}/f/${crumb.path}`">
-                            <i class="fas fa-folder"/>
-                            {{crumb.name}}
-                        </router-link>
-                        <span v-if="crumb.kind === 'ellipsis'">...</span>
-                        <i v-if="crumbIdx < breadcrumbs.length - 1" class="fas fa-caret-right breadcrumb-separator"></i>
-                    </li>
-                </ul>
-                <div class="scheme-title" v-if="scheme">
-                    <img class="icon" :src="`${assetsPath}/images/schemio-logo-white.small.png`" height="20"/>
-                    <span>{{scheme.name}}</span>
+            <template v-slot:middle-section>
+                <div>
+                    <ul class="header-breadcrumbs">
+                        <li v-for="(crumb,  crumbIdx) in breadcrumbs">
+                            <router-link v-if="crumb.kind === 'dir'" :to="`${routePrefix}/f/${crumb.path}`">
+                                <i class="fas fa-folder"/>
+                                {{crumb.name}}
+                            </router-link>
+                            <span v-if="crumb.kind === 'ellipsis'">...</span>
+                            <i v-if="crumbIdx < breadcrumbs.length - 1" class="fas fa-caret-right breadcrumb-separator"></i>
+                        </li>
+                    </ul>
+                    <div class="scheme-title" v-if="scheme">
+                        <img class="icon" :src="`${assetsPath}/images/schemio-logo-white.small.png`" height="20"/>
+                        <span>{{scheme.name}}</span>
+                    </div>
                 </div>
-            </div>
-            <div slot="loader">
-                <div v-if="isLoading" class="loader">
-                    <div class="loader-element"></div>
+            </template>
+            <template v-slot:loader>
+                <div>
+                    <div v-if="isLoading" class="loader">
+                        <div class="loader-element"></div>
+                    </div>
                 </div>
-            </div>
+            </template>
         </schemio-header>
 
         <div v-if="is404" class="middle-content">
@@ -109,6 +113,7 @@ import SchemioEditorWebApp from '../../components/SchemioEditorWebApp.vue';
 import { createWebsocketDocumentWatcher } from '../../websocketwatcher';
 import { applySchemePatch } from '../../scheme/patching/SchemePatch';
 import { generateSchemePatch } from '../../scheme/patching/SchemePatch';
+import { markRaw } from 'vue';
 
 
 const DOCUMENT_UPDATE_WATCHER_MIN_TIME = 3000.0;
@@ -159,7 +164,7 @@ export default {
         let chain = this.clientProvider.create()
         .then(apiClient => {
             this.$store.dispatch('setApiClient', apiClient);
-            this.apiClient = apiClient;
+            this.apiClient = markRaw(apiClient);
             return apiClient;
         });
 
@@ -203,7 +208,7 @@ export default {
         }
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         if (this.documentWatcher) {
             this.documentWatcher.close();
         }
@@ -212,8 +217,9 @@ export default {
     created() {
         // WebSocket used for watching for updates to the diagrams
         if (this.websocketEnabled && !this.isOfflineEditor) {
+            const wsProtocol = document.location.protocol === 'https:' ? 'wss:' : 'ws:';
             this.documentWatcher = createWebsocketDocumentWatcher({
-                url: `${document.location.protocol}//${document.location.host}`,
+                url: `${wsProtocol}//${document.location.host}`,
                 onUpdate: (docId, content) => {
                     this.onDocumentWatcherUpdate(docId, content);
                 }
@@ -230,7 +236,7 @@ export default {
         }
 
         return {
-            hasher: createHasher(this.$router ? this.$router.mode : 'history'),
+            hasher: markRaw(createHasher(this.$router ? this.$router.mode : 'history')),
             schemeId: schemeId,
             path: '',
             breadcrumbs: [],

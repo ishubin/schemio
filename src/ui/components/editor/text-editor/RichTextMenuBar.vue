@@ -99,7 +99,7 @@ export default {
         document.body.addEventListener('click', this.onGlobalClick);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('click', this.onGlobalClick);
         this.iconFilterDelayer.destroy();
     },

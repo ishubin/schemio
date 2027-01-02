@@ -142,7 +142,7 @@ export default {
         document.body.addEventListener('mousemove', this.onMouseMove);
         document.body.addEventListener('mouseup', this.onMouseUp);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('mousemove', this.onMouseMove);
         document.body.addEventListener('mouseup', this.onMouseUp);
     },

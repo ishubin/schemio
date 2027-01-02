@@ -9,7 +9,6 @@ import Shape from '../items/shapes/Shape.js';
 import {realignConnectorNormal} from '../items/shapes/Connector.vue';
 import {enrichItemWithDefaults} from '../../../scheme/ItemFixer';
 import { Keys } from '../../../events.js';
-import StoreUtils from '../../../store/StoreUtils.js';
 import {forEach} from '../../../collections';
 import { localPointOnItem, worldPointOnItem } from '../../../scheme/ItemMath.js';
 import shortid from 'shortid';
@@ -65,7 +64,7 @@ export default class StateConnecting extends State {
     }
 
     cancel() {
-        StoreUtils.setCurrentConnector(this.store, null);
+        EditorEventBus.connectingConnectorItemUpdated.$emit(this.editorId, null);
         this.listener.onItemsHighlighted({itemIds: [], showPins: false})
         if (this.item) {
             // deleting last point
@@ -88,7 +87,7 @@ export default class StateConnecting extends State {
         item.area.sx = 1;
         item.area.sy = 1;
         this.item = item;
-        StoreUtils.setCurrentConnector(this.store, item);
+        EditorEventBus.connectingConnectorItemUpdated.$emit(this.editorId, item);
         if (this.schemeContainer.findItemById(item.id)) {
             this.addedToScheme = true;
             this.creatingNewPoints = false;
@@ -139,7 +138,7 @@ export default class StateConnecting extends State {
 
         this.item = connectorItem;
 
-        StoreUtils.setCurrentConnector(this.store, this.item);
+        EditorEventBus.connectingConnectorItemUpdated.$emit(this.editorId, this.item);
         this.addedToScheme = true;
         this.creatingNewPoints = true;
 
@@ -151,7 +150,7 @@ export default class StateConnecting extends State {
         connectorItem = this.schemeContainer.addPhantomItem(connectorItem, this.name);
         this.item = connectorItem;
 
-        StoreUtils.setCurrentConnector(this.store, this.item);
+        EditorEventBus.connectingConnectorItemUpdated.$emit(this.editorId, this.item);
         this.addedToScheme = true;
         this.creatingNewPoints = true;
     }
@@ -333,7 +332,7 @@ export default class StateConnecting extends State {
 
     mouseMove(x, y, mx, my, object, event) {
         // not handling any mouse movement if connector proposed destination panel is shown
-        if (this.store.state.connectorProposedDestination.shown) {
+        if (this.listener.isConnectorProposedDestinationShown()) {
             return;
         }
 
@@ -344,7 +343,7 @@ export default class StateConnecting extends State {
             return;
         }
 
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
 
         if (!this.addedToScheme) {
             // Will try to search for source attachment
@@ -386,7 +385,7 @@ export default class StateConnecting extends State {
             }
         }
 
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
         this.softReset();
     }
 
@@ -445,11 +444,11 @@ export default class StateConnecting extends State {
         const localPoint = this.schemeContainer.localPointOnItem(snappedWorldX, snappedWorldY, this.item);
         if (horizontalSnapper) {
             localPoint.y = horizontalSnapper.localValue;
-            StoreUtils.setItemSnapper(this.store, horizontalSnapper);
+            EditorEventBus.snapperUpdated.$emit(this.editorId, 'horizontal', horizontalSnapper.value);
         }
         if (verticalSnapper) {
             localPoint.x = verticalSnapper.localValue;
-            StoreUtils.setItemSnapper(this.store, verticalSnapper);
+            EditorEventBus.snapperUpdated.$emit(this.editorId, 'vertical', verticalSnapper.value);
         }
         return {
             x: this.round(localPoint.x),
@@ -616,7 +615,7 @@ export default class StateConnecting extends State {
         if (sourceItem) {
             primaryShapeId = sourceItem.shape;
         }
-        StoreUtils.proposeConnectorDestinationItems(this.store, item.id, mx, my, primaryShapeId);
+        EditorEventBus.connectorProposedDestinationUpdated.$emit(this.editorId, true, item.id, mx, my, primaryShapeId);
     }
 
     /**

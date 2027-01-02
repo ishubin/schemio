@@ -262,13 +262,15 @@ export default {
         EditorEventBus.item.selected.any.$on(this.editorId, this.onItemSelectionChanged);
         EditorEventBus.item.deselected.any.$on(this.editorId, this.onItemSelectionChanged);
         EditorEventBus.itemSurround.created.$on(this.editorId, this.onItemSurroundCreated);
+        EditorEventBus.connectingConnectorItemUpdated.$on(this.editorId, this.onConnectingConnectorItemUpdated);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.schemeChangeCommitted.$off(this.editorId, this.onSchemeChangeCommitted);
         EditorEventBus.item.selected.any.$off(this.editorId, this.onItemSelectionChanged);
         EditorEventBus.item.deselected.any.$off(this.editorId, this.onItemSelectionChanged);
         EditorEventBus.itemSurround.created.$off(this.editorId, this.onItemSurroundCreated);
+        EditorEventBus.connectingConnectorItemUpdated.$off(this.editorId, this.onConnectingConnectorItemUpdated);
     },
 
     data() {
@@ -312,6 +314,7 @@ export default {
             pathDestinationCap: 'empty',
 
             currentConnectorSmoothing: 'smooth',
+            connectingConnectorItem: null,
 
             itemSurround: {
                 shown: false,
@@ -329,6 +332,9 @@ export default {
         // in such case the template is regenerated and we need to update the state of all of the buttons and color pickers
         onSchemeChangeCommitted() {
             this.onItemSelectionChanged();
+        },
+        onConnectingConnectorItemUpdated(item) {
+            this.connectingConnectorItem = item;
         },
         toggleSnapToGrid(enabled) {
             this.$store.dispatch('setGridSnap', enabled);
@@ -405,15 +411,15 @@ export default {
             StoreUtils.setDefaultConnectorSmoothing(this.$store, smoothingType);
 
             if (this.isCreatingConnector()) {
-                this.$store.state.connecting.connectorItem.shapeProps.smoothing = smoothingType;
-                EditorEventBus.item.changed.specific.$emit(this.editorId, this.$store.state.connecting.connectorItem.id);
+                this.connectingConnectorItem.shapeProps.smoothing = smoothingType;
+                EditorEventBus.item.changed.specific.$emit(this.editorId, this.connectingConnectorItem.id);
             } else {
                 this.emitShapePropChange('smoothing', 'choice', smoothingType);
             }
         },
 
         isCreatingConnector() {
-            return this.state === 'connecting' && this.$store.state.connecting.connectorItem;
+            return this.state === 'connecting' && this.connectingConnectorItem;
         },
 
         stopDrawing() {
@@ -597,7 +603,7 @@ export default {
 
         state(state) {
             if (this.isCreatingConnector()) {
-                this.currentConnectorSmoothing = this.$store.state.connecting.connectorItem.shapeProps.smoothing;
+                this.currentConnectorSmoothing = this.connectingConnectorItem.shapeProps.smoothing;
             }
         },
 

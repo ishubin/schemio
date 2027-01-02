@@ -2,10 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import { markRaw } from 'vue';
+
 export function createDelayer(timeoutInMillis, callback) {
     let timerId = null;
 
-    return {
+    return markRaw({
         lastUpdatedTime: -1,
 
         trigger() {
@@ -40,5 +42,5 @@ export function createDelayer(timeoutInMillis, callback) {
                 timerId = null;
             }
         }
-    };
+    });
 }

@@ -4,11 +4,11 @@
 <template>
     <div :class="{'actions-being-dragged': dragging.eventIndex >= 0}">
         <panel v-if="!onlyEvents" uid="behavior-tags" name="General">
-            <vue-tags-input v-model="itemTag"
+            <tags-input v-model="itemTag"
                 :tags="itemTags"
                 :autocomplete-items="filteredItemTagsSuggestions"
                 @tags-changed="onItemTagsChange"
-                ></vue-tags-input>
+                ></tags-input>
 
             <table class="properties-table">
                 <tbody>
@@ -19,7 +19,7 @@
                                 :options="draggingOptions"
                                 @selected="onItemDraggingChange"
                             >
-                                {{ item.behavior.dragging | toPrettyDraggingOptionName }}
+                                {{ toPrettyDraggingOptionName(item.behavior.dragging) }}
                             </dropdown>
                         </td>
                     </tr>
@@ -107,7 +107,7 @@
                         :borderless="true"
                         >
                         <span class="icon-event"><i class="fas fa-bell"></i></span>
-                        <span v-if="isStandardEvent(event.event)">{{event.event | toPrettyEventName}}</span>
+                        <span v-if="isStandardEvent(event.event)">{{toPrettyEventName(event.event)}}</span>
                         <input v-else :id="`custom-event-textfield-${item.id}-${eventIndex}`" class="custom-event-textfield" type="text" :value="event.event" @input="event.event = $event.target.value"/>
                     </dropdown>
                 </div>
@@ -159,17 +159,17 @@
                                     :inline="true"
                                     :borderless="true"
                                     >
-                                    <span v-if="action.method === 'set'"><i class="fas fa-cog"></i> {{action.args.field | toPrettyPropertyName(action.element, item, schemeContainer)}}</span>
+                                    <span v-if="action.method === 'set'"><i class="fas fa-cog"></i> {{toPrettyPropertyName(action.args.field, action.element, item, schemeContainer)}}</span>
                                     <span class="behavior-function" v-else-if="action.method === 'sendEvent'"><i class="icon fas fa-play"></i> {{action.args.event}} </span>
-                                    <span class="behavior-function" v-else-if="action.method.startsWith('function:')">{{action.method | functionToPrettyName }} </span>
-                                    <span class="behavior-function" v-else>{{action.method | toPrettyMethod(action.element) }} </span>
+                                    <span class="behavior-function" v-else-if="action.method.startsWith('function:')">{{functionToPrettyName(action.method)}} </span>
+                                    <span class="behavior-function" v-else>{{toPrettyMethod(action.method, action.element)}} </span>
                                 </dropdown>
                             </div>
                             <span v-if="action.method !== 'set' && action.method !== 'sendEvent' && action.args && Object.keys(action.args).length > 0"
                                 class="action-method-arguments-expand"
                                 @click="showFunctionArgumentsEditor(action, eventIndex, actionIndex)"
                                 title="Edit function arguments"
-                                >{{action | toPrettyActionArgs(schemeContainer) }}</span>
+                                >{{toPrettyActionArgs(action, schemeContainer)}}</span>
 
                             <span v-if="action.method === 'set'" class="function-brackets"> = </span>
 
@@ -271,7 +271,7 @@
 import {forEach, map, mapObjectValues, filter, find, indexOf, uniq} from '../../../collections';
 
 import shortid from 'shortid';
-import VueTagsInput from '@johmun/vue-tags-input';
+import TagsInput from '../../TagsInput.vue';
 import utils from '../../../utils.js';
 import Shape from '../items/shapes/Shape.js'
 import Dropdown from '../../Dropdown.vue';
@@ -295,6 +295,7 @@ import Modal from '../../Modal.vue';
 import { getEffects } from '../../effects/Effects';
 import ItemClassProperties from './ItemClassProperties.vue';
 import CustomFunctionsEditor from '../CustomFunctionsEditor.vue';
+import { markRaw } from 'vue';
 
 
 function byName(a, b) {
@@ -392,7 +393,7 @@ export default {
 
     components: {
         Dropdown, ElementPicker, SetArgumentEditor, Panel, ArgumentsEditor,
-        VueTagsInput, Modal, NumberTextfield, ItemClassProperties, CustomFunctionsEditor
+        TagsInput, Modal, NumberTextfield, ItemClassProperties, CustomFunctionsEditor
     },
 
     data() {
@@ -459,12 +460,62 @@ export default {
         document.addEventListener('keyup', this.onKeyboardUp);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.removeEventListener('keydown', this.onKeyboardDown);
         document.removeEventListener('keyup', this.onKeyboardUp);
     },
 
     methods: {
+        toPrettyEventName(event) {
+            if (Events.standardEvents[event]) {
+                return Events.standardEvents[event].name;
+            } else {
+                return event;
+            }
+        },
+
+        toPrettyMethod(method, element) {
+            if (Functions.main[method]) {
+                return Functions.main[method].name;
+            } else {
+                return method;
+            }
+        },
+
+        toPrettyActionArgs(action, schemeContainer) {
+            if (Functions.main[action.method]) {
+                const func = Functions.main[action.method];
+                if (func.argsToShortString) {
+                    const text = func.argsToShortString(action.args, schemeContainer);
+                    if (text.length > 100) {
+                        return `( ${text.substring(0, 100)} ... )`;
+                    }
+                    return `( ${text} )`;
+                }
+            }
+            return '( ... )';
+        },
+
+        toPrettyPropertyName(propertyPath, element, selfItem, schemeContainer) {
+            return createPrettyPropertyName(propertyPath, element, selfItem, schemeContainer);
+        },
+
+        functionToPrettyName(methodName) {
+            if (methodName.startsWith('function:')) {
+                return methodName.substring(9);
+            }
+            return methodName;
+        },
+
+        toPrettyDraggingOptionName(id) {
+            const option = DragType[id];
+            if (!option) {
+                return DragType.none.name;
+            }
+
+            return option.name;
+        },
+
         onKeyboardDown(event) {
             if (isCopyKey(event)) {
                 this.dragging.isCopying = true;
@@ -1062,7 +1113,7 @@ export default {
                     args: {}
                 };
             }
-            this.functionArgumentsEditor.functionDescription = functionDescription;
+            this.functionArgumentsEditor.functionDescription = markRaw(functionDescription);
             this.functionArgumentsEditor.args = action.args;
             this.functionArgumentsEditor.argBinds = action.argBinds;
             this.functionArgumentsEditor.eventIndex = eventIndex;
@@ -1343,58 +1394,6 @@ export default {
                 this.$forceUpdate();
                 EditorEventBus.schemeChangeCommitted.$emit(this.editorId);
             });
-        }
-    },
-
-    filters: {
-        toPrettyEventName(event) {
-            if (Events.standardEvents[event]) {
-                return Events.standardEvents[event].name;
-            } else {
-                return event;
-            }
-        },
-
-        toPrettyMethod(method, element) {
-            if (Functions.main[method]) {
-                return Functions.main[method].name;
-            } else {
-                return method;
-            }
-        },
-
-        toPrettyActionArgs(action, schemeContainer) {
-            if (Functions.main[action.method]) {
-                const func = Functions.main[action.method];
-                if (func.argsToShortString) {
-                    const text = func.argsToShortString(action.args, schemeContainer);
-                    if (text.length > 100) {
-                        return `( ${text.substring(0, 100)} ... )`;
-                    }
-                    return `( ${text} )`;
-                }
-            }
-            return '( ... )';
-        },
-
-        toPrettyPropertyName(propertyPath, element, selfItem, schemeContainer) {
-            return createPrettyPropertyName(propertyPath, element, selfItem, schemeContainer);
-        },
-
-        functionToPrettyName(methodName) {
-            if (methodName.startsWith('function:')) {
-                return methodName.substring(9);
-            }
-            return methodName;
-        },
-
-        toPrettyDraggingOptionName(id) {
-            const option = DragType[id];
-            if (!option) {
-                return DragType.none.name;
-            }
-
-            return option.name;
         }
     },
 

@@ -20,10 +20,18 @@ module.exports = {
     module: {
         rules,
     },
+    resolve: {
+        alias: {
+            vue$: 'vue/dist/vue.esm-bundler.js',
+        }
+    },
     // target: 'web',
     plugins: [
         new VueLoaderPlugin(),
         new webpack.DefinePlugin({
+            __VUE_OPTIONS_API__: true,
+            __VUE_PROD_DEVTOOLS__: false,
+            __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false,
             __BUILD_VERSION__: new Date().getTime(),
         }),
         new CopyWebpackPlugin({

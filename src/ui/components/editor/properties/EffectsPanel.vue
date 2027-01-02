@@ -13,7 +13,7 @@
                 :data-effect-index="effectIndex"
                 >
                 <div class="effect-entry-container">
-                    <div class="effect-name" @click="openEditEffectModal(effectIndex)">{{effect.name | prettyEffectName}}</div>
+                    <div class="effect-name" @click="openEditEffectModal(effectIndex)">{{prettyEffectName(effect.name)}}</div>
 
                     <div class="effect-right-panel">
                         <span class="icon icon-effect-edit" @click="openEditEffectModal(effectIndex)">
@@ -371,9 +371,7 @@ export default {
                 EditorEventBus.schemeChangeCommitted.$emit(this.editorId, `item.${this.item.id}.effects`);
             });
         },
-    },
 
-    filters: {
         prettyEffectName(name) {
             if (!name) {
                 return 'Unnamed Effect';

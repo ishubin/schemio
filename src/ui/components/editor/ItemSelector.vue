@@ -140,7 +140,7 @@ export default {
         this.scrollToSelection();
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('mouseup', this.onMouseUp);
         EditorEventBus.item.selected.any.$off(this.editorId, this.onAnyItemSelected);
         EditorEventBus.item.deselected.any.$off(this.editorId, this.onAnyItemDeselected);

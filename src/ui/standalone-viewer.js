@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import Vue from 'vue';
+import { createApp } from 'vue';
 import StandaloneSchemeView from './views/StandaloneSchemeView.vue';
 import store from './store/Store';
 
@@ -21,9 +21,8 @@ window.schemioViewScheme = (elementOrSelector, scheme, opts) => {
         store.dispatch('setApiClient', options.apiClient);
     }
     store.dispatch('setAssetsPath', options.assetsPath || '/');
-    const app = new Vue({
+    const app = createApp({
         components: {StandaloneSchemeView},
-        store,
         data() {
             return {
                 scheme,
@@ -49,6 +48,8 @@ window.schemioViewScheme = (elementOrSelector, scheme, opts) => {
                 }
             }
         },
+        // runtime-compiled template: requires the full (compiler-included) vue build,
+        // provided by the vue.esm-bundler.js alias in webpack.standalone.js
         template: `
             <standalone-scheme-view :scheme="scheme" :zoom="zoom" :auto-zoom="autoZoom"
             :link-color="linkColor"
@@ -65,16 +66,17 @@ window.schemioViewScheme = (elementOrSelector, scheme, opts) => {
             @screen-transform-updated="onScreenTransformUpdated"
             />
         `
-    }).$mount(elementOrSelector);
+    });
+    app.use(store);
+    const vm = app.mount(elementOrSelector);
 
     return {
         setZoom(zoom) {
-            app.$data.zoom = zoom;
+            vm.zoom = zoom;
         },
 
         autoZoom() {
-            app.$data.autoZoomUpdateKey = app.$data.autoZoomUpdateKey + 1;
+            vm.autoZoomUpdateKey = vm.autoZoomUpdateKey + 1;
         }
     }
 }
-

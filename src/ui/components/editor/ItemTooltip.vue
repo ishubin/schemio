@@ -31,6 +31,11 @@ import htmlSanitize from '../../../htmlSanitize';
 import LinkTypes from './LinkTypes';
 
 export default {
+    // 'mouseover'/'mouseleave' are native DOM event names: without declaring
+    // them, Vue 3 would ALSO fall parent listeners through to the root element
+    // as native listeners, double-firing them.
+    emits: ['mouseover', 'mouseleave', 'close'],
+
     props: {
         item          : {type: Object, required: true},
         x             : {type: Number, required: true},
@@ -48,7 +53,7 @@ export default {
         this.positionLeft = this.x + leftOverlap;
         this.positionTop = this.y + topOverlap;
     },
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('click', this.onBodyClick);
     },
     data() {

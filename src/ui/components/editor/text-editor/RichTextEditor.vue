@@ -34,7 +34,8 @@
 <script>
 import Link from '@tiptap/extension-link';
 import StarterKit from '@tiptap/starter-kit';
-import { Editor, EditorContent } from '@tiptap/vue-2';
+import { Editor, EditorContent } from '@tiptap/vue-3';
+import { markRaw } from 'vue';
 import Underline from '@tiptap/extension-underline';
 import Modal from '../../Modal.vue';
 import RichTextMenuBar from './RichTextMenuBar.vue';
@@ -50,7 +51,7 @@ export default {
     components: {Modal, EditorContent, RichTextMenuBar},
 
     beforeMount() {
-        this.editor = new Editor({
+        this.editor = markRaw(new Editor({
             disablePasteRules: true,
             disableInputRules: true,
             extensions: [
@@ -74,9 +75,9 @@ export default {
             onBlur: () => {
                 this.focused = false;
             }
-        });
+        }));
 
-        this.editorLarge = new Editor({
+        this.editorLarge = markRaw(new Editor({
             disablePasteRules: true,
             disableInputRules: true,
             extensions: [
@@ -94,9 +95,9 @@ export default {
                 this.$emit('changed', content);
                 this.editor.commands.setContent(content, false, {preserveWhitespace: true});
             }
-        });
+        }));
     },
-    beforeDestroy() {
+    beforeUnmount() {
         this.editor.destroy();
         this.editorLarge.destroy();
     },
