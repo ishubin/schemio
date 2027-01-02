@@ -5,6 +5,7 @@ import {forEach} from '../collections';
 import utils from '../utils';
 import {createSettingStorageFromLocalStorage} from '../LimitedSettingsStorage';
 import shortid from 'shortid';
+import { markRaw } from 'vue';
 
 const DEFAULT_CONNECTOR_SMOOTHING = 'defaultConnectorSmoothing';
 
@@ -88,7 +89,7 @@ export const StoreConfig = {
         },
 
         SET_API_CLIENT(state, apiClient) {
-            state.apiClient = apiClient
+            state.apiClient = apiClient ? markRaw(apiClient) : apiClient
         },
 
         TOGGLE_AUTO_REMOUNT(state) {

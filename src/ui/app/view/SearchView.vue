@@ -69,6 +69,7 @@
 <script>
 import Pagination from '../../components/Pagination.vue';
 import {formatDateTime as formatDateTimeFn} from '../../vue.formatters';
+import { markRaw } from 'vue';
 
 function toPageNumber(text) {
     const page = parseInt(text);
@@ -123,7 +124,7 @@ export default {
             this.clientProvider.create()
             .then(apiClient => {
                 this.$store.dispatch('setApiClient', apiClient);
-                this.apiClient = apiClient;
+                this.apiClient = markRaw(apiClient);
                 const params = {
                     query: this.query,
                     page: this.page

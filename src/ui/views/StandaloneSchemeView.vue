@@ -61,6 +61,7 @@ import { StateInteract } from '../components/editor/states/interact/StateInterac
 import { collectAndLoadAllMissingShapes } from '../components/editor/items/shapes/ExtraShapes';
 import {createAnimationRegistry} from '../animations/AnimationRegistry';
 import shortid from 'shortid';
+import { markRaw } from 'vue';
 import { calculateScreenTransformForArea, calculateZoomingAreaForItems, collectOnlyVisibleNonHUDItems, filterNonHUDItems } from '../scheme/ItemMath';
 
 const ANIMATED = true;
@@ -104,7 +105,7 @@ export default {
     },
     created() {
         this.animationRegistry = createAnimationRegistry(this.editorId);
-        this.userEventBus = new UserEventBus(this.editorId);
+        this.userEventBus = markRaw(new UserEventBus(this.editorId));
         this.stateInteract = new StateInteract(this.editorId, store, this.userEventBus, {
             onCancel: () => {},
             onItemChanged: (itemId, propertyPath) => EditorEventBus.item.changed.specific.$emit(this.editorId, itemId, propertyPath),

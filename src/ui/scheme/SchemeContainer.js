@@ -26,6 +26,7 @@ import { generateItemAreaByAutoLayoutRules } from './AutoLayout.js';
 import Events from '../userevents/Events.js';
 import { compileActions } from '../userevents/Compiler.js';
 import { generateEditBox } from './EditBox.js';
+import { markRaw } from 'vue';
 
 const log = new Logger('SchemeContainer');
 
@@ -290,9 +291,9 @@ class SchemeContainer {
 
         this.editorId = editorId;
         this.mode = mode;
-        this.apiClient = apiClient;
+        this.apiClient = apiClient ? markRaw(apiClient) : apiClient;
         this.assetsPath = assetsPath;
-        this.listener = listener;
+        this.listener = listener ? markRaw(listener) : listener;
         this.screenTransform = {x: 0, y: 0, scale: 1.0};
         this.screenSettings = {width: 700, height: 400, x1: -1000000, y1: -1000000, x2: 1000000, y2: 1000000};
         /**
@@ -309,7 +310,7 @@ class SchemeContainer {
          * Contains compiled templates for all templates used in the scene.
          * Keep in mind that we only need this in edit mode.
          * @type {Map<String, CompiledItemTemplate>} */
-        this.compiledTemplates = new Map();
+        this.compiledTemplates = markRaw(new Map());
 
         // used to quick access to item selection state
         this.selectedItemsMap = {};
@@ -319,23 +320,23 @@ class SchemeContainer {
         this.revision = 0;
         this.hudItems = []; //used for storing hud items that are supposed to be rendered in the viewport transform
         this.worldItems = []; // used for storing top-level items with default area
-        this.worldItemAreas = new Map(); // used for storing rough item bounding areas in world transform (used for finding suitable parent)
-        this.dependencyItemMap = {}; // used for looking up items that should be re-adjusted once the item area is changed (e.g. path item can be attached to other items)
+        this.worldItemAreas = markRaw(new Map()); // used for storing rough item bounding areas in world transform (used for finding suitable parent)
+        this.dependencyItemMap = markRaw({}); // used for looking up items that should be re-adjusted once the item area is changed (e.g. path item can be attached to other items)
 
         // stores references to connector items. This is needed to optimize the performance of searching
         // for connections between items in SchemioScript
         this.connectors = [];
 
-        this.itemCloneIds = new Map(); // stores Set of item ids that were cloned and attached to the component from the reference item
-        this.itemCloneReferenceIds = new Map(); // stores ids of reference items that were used for cloned items
+        this.itemCloneIds = markRaw(new Map()); // stores Set of item ids that were cloned and attached to the component from the reference item
+        this.itemCloneReferenceIds = markRaw(new Map()); // stores ids of reference items that were used for cloned items
 
-        this._itemTagsToIds = {}; // used for quick access to item ids via item tags
+        this._itemTagsToIds = markRaw({}); // used for quick access to item ids via item tags
         this.itemTags = []; // stores tags from all items
         this.framePlayers = []; // stores all frame players so that later it can prepare all animations
 
-        this.spatialIndex = new SpatialIndex(); // used for indexing item path points
-        this.pinSpatialIndex = new SpatialIndex(); // used for indexing item pins
-        this.connectorSpatialIndex = new SpatialIndex(); // stores connector points so that it is possible to multi-select individual points of connectors
+        this.spatialIndex = markRaw(new SpatialIndex()); // used for indexing item path points
+        this.pinSpatialIndex = markRaw(new SpatialIndex()); // used for indexing item pins
+        this.connectorSpatialIndex = markRaw(new SpatialIndex()); // stores connector points so that it is possible to multi-select individual points of connectors
 
         // contains mapping of frame player id to its compiled animations
         this.framesAnimations = {};
@@ -345,8 +346,8 @@ class SchemeContainer {
         // objects and functions that were initialized in the main script during scene initialization
         this.mainScopeData = null;
 
-        this.svgOutlinePathCache = new ItemCache(getItemOutlineSVGPath);
-        this.itemIndexPointCache = new ItemCache((item) => this.getItemOutlinePoints(item));
+        this.svgOutlinePathCache = markRaw(new ItemCache(getItemOutlineSVGPath));
+        this.itemIndexPointCache = markRaw(new ItemCache((item) => this.getItemOutlinePoints(item)));
 
         // Shadow transform is used in external components and it represents the complete transformation of
         // the component item root. This is needed to correctly convert child component items
@@ -561,16 +562,16 @@ class SchemeContainer {
         this._itemArray = [];
         this.itemsByName = new Map();
         this.worldItems = [];
-        this._itemTagsToIds = {};
-        this.worldItemAreas = new Map();
+        this._itemTagsToIds = markRaw({});
+        this.worldItemAreas = markRaw(new Map());
         this.relativeSnappers.horizontal = [];
         this.relativeSnappers.vertical = [];
-        this.spatialIndex = new SpatialIndex();
-        this.pinSpatialIndex = new SpatialIndex();
-        this.connectorSpatialIndex = new SpatialIndex();
-        this.dependencyItemMap = {};
-        this.itemCloneIds = new Map();
-        this.itemCloneReferenceIds = new Map();
+        this.spatialIndex = markRaw(new SpatialIndex());
+        this.pinSpatialIndex = markRaw(new SpatialIndex());
+        this.connectorSpatialIndex = markRaw(new SpatialIndex());
+        this.dependencyItemMap = markRaw({});
+        this.itemCloneIds = markRaw(new Map());
+        this.itemCloneReferenceIds = markRaw(new Map());
         this.framePlayers = [];
 
         this.componentItems = [];
@@ -943,7 +944,7 @@ class SchemeContainer {
     // Iterates recursively through all items and reindexes item tags.
     // These tags are going to be used in the element picker
     reindexTags() {
-        this._itemTagsToIds = {};
+        this._itemTagsToIds = markRaw({});
         visitItems(this.scheme.items, (item, transformMatrix, parentItem, ancestorIds) => {
             if (item.tags) {
                 this.indexItemTags(item.id, item.tags);
@@ -3555,7 +3556,7 @@ class SchemeContainer {
     }
 
     prepareFrameAnimationsForItems() {
-        this.frameAnimations = {};
+        this.frameAnimations = markRaw({});
         forEach(this.framePlayers, item => {
             const compiledAnimations = compileAnimations(item, this);
             this.frameAnimations[item.id] = new FrameAnimation(item.shapeProps.fps, item.shapeProps.totalFrames, compiledAnimations);

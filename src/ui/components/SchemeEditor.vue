@@ -515,6 +515,7 @@ import ExportPictureModal from './editor/ExportPictureModal.vue';
 import BottomPanel from './editor/BottomPanel.vue';
 import {executeEditorScript} from './editor/scripting/editorScript.js';
 import DocItemSidePanel from './editor/DocItemSidePanel.vue';
+import { markRaw } from 'vue';
 
 const IS_NOT_SOFT = false;
 const ITEM_MODIFICATION_CONTEXT_DEFAULT = {
@@ -851,7 +852,7 @@ export default {
 
             state: 'interact',
             editorSubStateName: null,
-            userEventBus: new UserEventBus(this.editorId),
+            userEventBus: markRaw(new UserEventBus(this.editorId)),
 
             // used for triggering update of some ui components on undo/redo due to scheme reload
             schemeRevision: new Date().getTime(),
@@ -3371,7 +3372,7 @@ export default {
             this.animationRecorderIsExporting = false;
             this.$emit('mode-change-requested', 'view');
             this.$nextTick(() => {
-                this.animationRecorder = createAnimationExportRecorder(this.editorId, this.interactiveSchemeContainer, boundsElement, duration * 1000, fps, width, height);
+                this.animationRecorder = markRaw(createAnimationExportRecorder(this.editorId, this.interactiveSchemeContainer, boundsElement, duration * 1000, fps, width, height));
                 this.animationRecorder.setDelay(delay * 1000);
                 this.animationRecorder.setBackgroundColor(this.schemeContainer.scheme.style.backgroundColor);
                 this.animationRecorder.onFinish(() => {

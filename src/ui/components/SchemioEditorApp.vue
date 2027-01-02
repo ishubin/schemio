@@ -148,6 +148,7 @@ import Modal from './Modal.vue';
 import PatchDetails from './patch/PatchDetails.vue';
 import SchemeContainer from '../scheme/SchemeContainer';
 import EditorEventBus from './editor/EditorEventBus';
+import { markRaw } from 'vue';
 
 export default{
     components: {Debugger, SystemMessagePanel, SchemeEditor, ColorPicker, Modal, PatchDetails},
@@ -241,8 +242,8 @@ export default{
                 this.patch.patchedScheme = applySchemePatch(this.scheme, patch);
                 this.$emit('patch-modified-generated', this.patch.patchedScheme);
                 this.showPatchModified();
-                this.patch.originSchemeContainer = new SchemeContainer(this.scheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath);
-                this.patch.modifiedSchemeContainer = new SchemeContainer(this.patch.patchedScheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath);
+                this.patch.originSchemeContainer = markRaw(new SchemeContainer(this.scheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath));
+                this.patch.modifiedSchemeContainer = markRaw(new SchemeContainer(this.patch.patchedScheme, this.editorId, 'edit', this.$store.state.apiClient, this.$store.state.assetsPath));
                 this.$forceUpdate();
             }
         },

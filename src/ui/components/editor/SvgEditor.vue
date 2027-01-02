@@ -229,6 +229,7 @@ import { loadAndMountExternalComponent } from './Component.js';
 import { collectItemsHighlightsByCondition, collectItemsHighlightsForClickableMarkers, generateItemHighlight } from './ItemHighlight.js';
 import { mouseCoordsFromEvent } from '../../events.js';
 import { createMainScriptScope } from '../../scripting/main.js';
+import { markRaw } from 'vue';
 
 const EMPTY_OBJECT = {type: 'void'};
 const LINK_FONT_SYMBOL_SIZE = 10;
@@ -281,7 +282,7 @@ export default {
             const initScriptSource = this.schemeContainer.scheme.scripts.main.source;
             if (initScriptSource) {
                 try {
-                    this.compiledMainScript = parseExpression(initScriptSource);
+                    this.compiledMainScript = markRaw(parseExpression(initScriptSource));
                 } catch(ex) {
                     this.compiledMainScript = null;
                     console.error(ex);
@@ -336,7 +337,7 @@ export default {
                 try {
                     const scope = createMainScriptScope(this.schemeContainer, this.userEventBus);
                     this.compiledMainScript.evalNode(scope);
-                    this.schemeContainer.mainScopeData = scope.data;
+                    this.schemeContainer.mainScopeData = scope.data ? markRaw(scope.data) : scope.data;
                 } catch(ex) {
                     console.error(ex);
                     StoreUtils.addErrorSystemMessage(this.$store, 'Failed to execute main script', 'main-script-failure');
@@ -428,7 +429,7 @@ export default {
 
             compiledMainScript : null,
 
-            keyBinder: new KeyBinder(),
+            keyBinder: markRaw(new KeyBinder()),
 
             eventListenerInterceptor: {
                 mouseDown: (event, componentItem) => {

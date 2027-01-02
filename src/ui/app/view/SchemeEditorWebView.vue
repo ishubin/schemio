@@ -113,6 +113,7 @@ import SchemioEditorWebApp from '../../components/SchemioEditorWebApp.vue';
 import { createWebsocketDocumentWatcher } from '../../websocketwatcher';
 import { applySchemePatch } from '../../scheme/patching/SchemePatch';
 import { generateSchemePatch } from '../../scheme/patching/SchemePatch';
+import { markRaw } from 'vue';
 
 
 const DOCUMENT_UPDATE_WATCHER_MIN_TIME = 3000.0;
@@ -163,7 +164,7 @@ export default {
         let chain = this.clientProvider.create()
         .then(apiClient => {
             this.$store.dispatch('setApiClient', apiClient);
-            this.apiClient = apiClient;
+            this.apiClient = markRaw(apiClient);
             return apiClient;
         });
 
@@ -235,7 +236,7 @@ export default {
         }
 
         return {
-            hasher: createHasher(this.$router ? this.$router.mode : 'history'),
+            hasher: markRaw(createHasher(this.$router ? this.$router.mode : 'history')),
             schemeId: schemeId,
             path: '',
             breadcrumbs: [],

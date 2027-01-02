@@ -136,6 +136,7 @@ import CreateNewSchemeModal from '../../components/CreateNewSchemeModal.vue';
 import MenuDropdown from '../../components/MenuDropdown.vue';
 import MoveToFolderModal from '../components/MoveToFolderModal.vue';
 import {formatDateTime as formatDateTimeFn} from '../../vue.formatters';
+import { markRaw } from 'vue';
 
 const _kindPrefix = (kind) => kind === 'dir' ? 'a': 'b';
 function entriesSorter(a, b) {
@@ -460,7 +461,7 @@ export default {
             this.clientProvider.create()
             .then(apiClient => {
                 this.$store.dispatch('setApiClient', apiClient);
-                this.apiClient = apiClient;
+                this.apiClient = markRaw(apiClient);
             })
             .then(() => {
                 const filters = {};
