@@ -88,7 +88,11 @@ export function createWindow(contextHolder) {
     });
 
     if (devToolsEnabled) {
-        window.webContents.openDevTools();
+        // Defer DevTools until the initial load so Forge has written the preload bundle.
+        // Opening it immediately can initialize the renderer before that file exists.
+        window.webContents.once('did-finish-load', () => {
+            window.webContents.openDevTools();
+        });
     }
     return window;
 };

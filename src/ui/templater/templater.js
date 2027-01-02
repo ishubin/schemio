@@ -1,4 +1,5 @@
-import { ASTNode, parseExpression } from "./ast";
+import { parseExpression } from "./ast";
+import { ASTNode } from "./nodes";
 import { SchemioScriptError } from "./error";
 import { List } from "./list";
 import { Scope } from './scope';

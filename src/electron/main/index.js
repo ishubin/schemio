@@ -42,7 +42,7 @@ protocol.registerSchemesAsPrivileged([{
         standard: true,
         secure: true,
         supportFetchAPI: true,
-        // corsEnabled: true,
+        corsEnabled: true,
         bypassCSP: true
     }
 }]);
