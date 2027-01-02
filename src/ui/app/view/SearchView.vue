@@ -1,11 +1,13 @@
 <template>
     <div class="search-view web-view">
         <schemio-header>
-            <div slot="loader">
-                <div v-if="isLoading" class="loader">
-                    <div class="loader-element"></div>
+            <template v-slot:loader>
+                <div>
+                    <div v-if="isLoading" class="loader">
+                        <div class="loader-element"></div>
+                    </div>
                 </div>
-            </div>
+            </template>
         </schemio-header>
 
 
@@ -50,7 +52,7 @@
                                 </router-link>
                             </td>
                             <td class="time-column">
-                                <span v-if="entry.modifiedTime">{{entry.modifiedTime | formatDateTime }}</span>
+                                <span v-if="entry.modifiedTime">{{formatDateTime(entry.modifiedTime)}}</span>
                             </td>
                         </tr>
                     </tbody>
@@ -66,6 +68,7 @@
 
 <script>
 import Pagination from '../../components/Pagination.vue';
+import {formatDateTime as formatDateTimeFn} from '../../vue.formatters';
 
 function toPageNumber(text) {
     const page = parseInt(text);
@@ -101,6 +104,10 @@ export default {
     },
 
     methods: {
+        formatDateTime(encodedDate) {
+            return formatDateTimeFn(encodedDate);
+        },
+
         toggleSearch() {
             this.$router.push({
                 path: `${this.$store.state.routePrefix}/search`,

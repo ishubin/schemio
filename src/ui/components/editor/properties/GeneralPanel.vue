@@ -10,11 +10,11 @@
         <div v-if="!isTemplatedChild">
             <div>
                 <h5>Tags</h5>
-                <vue-tags-input v-model="itemTag"
+                <tags-input v-model="itemTag"
                     :tags="itemTags"
                     :autocomplete-items="filteredItemTags"
                     @tags-changed="onItemTagChange"
-                    ></vue-tags-input>
+                    ></tags-input>
             </div>
         </div>
 
@@ -31,7 +31,7 @@
 import {map} from '../../../collections';
 import RichTextEditor from '../text-editor/RichTextEditor.vue';
 import Panel from '../Panel.vue';
-import VueTagsInput from '@johmun/vue-tags-input';
+import TagsInput from '../../TagsInput.vue';
 import EditorEventBus from '../EditorEventBus';
 import Shape from '../items/shapes/Shape';
 
@@ -42,7 +42,7 @@ export default {
         schemeContainer: {type: Object}
     },
 
-    components: {VueTagsInput, Panel, RichTextEditor},
+    components: {TagsInput, Panel, RichTextEditor},
 
     data() {
         const shapeComponent = Shape.find(this.item.shape);

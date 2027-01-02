@@ -106,42 +106,44 @@
                 </div>
                 <table v-else class="properties-table">
                     <tbody>
-                        <tr v-for="(arg, argName) in shapeComponent.args" v-if="shapePropsControlStates[argName] && !isArgumentHidden(arg)">
-                            <td v-if="arg.type === 'script'" colspan="2">
-                                <div class="label" :class="{disabled: !shapePropsControlStates[argName].shown}">
-                                    {{arg.name}}
-                                    <tooltip v-if="arg.description" :disabled="!shapePropsControlStates[argName].shown">{{arg.description}}</tooltip>
-                                </div>
-                                <ScriptEditor
-                                    :value="item.shapeProps[argName]"
-                                    :schemeContainer="schemeContainer"
-                                    :height="200"
-                                    :consoleMode="false"
-                                    :autoFocus="false"
-                                    @changed="onShapePropChange(argName, arg.type, $event)"
-                                    />
-                            </td>
-                            <template v-else>
-                                <td class="label" width="50%" :class="{disabled: !shapePropsControlStates[argName].shown}">
-                                    {{arg.name}}
-                                    <tooltip v-if="arg.description" :disabled="!shapePropsControlStates[argName].shown">{{arg.description}}</tooltip>
-                                </td>
-                                <td class="value" width="50%">
-                                    <PropertyInput
-                                        :key="`prop-input-${item.id}-${item.shape}-${argName}-${item.shapeProps.thick}`"
-                                        :editorId="editorId"
-                                        :descriptor="arg"
+                        <template v-for="(arg, argName) in shapeComponent.args" :key="argName">
+                            <tr v-if="shapePropsControlStates[argName] && !isArgumentHidden(arg)">
+                                <td v-if="arg.type === 'script'" colspan="2">
+                                    <div class="label" :class="{disabled: !shapePropsControlStates[argName].shown}">
+                                        {{arg.name}}
+                                        <tooltip v-if="arg.description" :disabled="!shapePropsControlStates[argName].shown">{{arg.description}}</tooltip>
+                                    </div>
+                                    <ScriptEditor
                                         :value="item.shapeProps[argName]"
-                                        :shapeProps="item.shapeProps"
-                                        :disabled="!shapePropsControlStates[argName].shown"
                                         :schemeContainer="schemeContainer"
-                                        :leftOriented="argName === 'sourceCap'"
-                                        :itemId="item.id"
+                                        :height="200"
+                                        :consoleMode="false"
+                                        :autoFocus="false"
                                         @changed="onShapePropChange(argName, arg.type, $event)"
-                                    />
+                                        />
                                 </td>
-                            </template>
-                        </tr>
+                                <template v-else>
+                                    <td class="label" width="50%" :class="{disabled: !shapePropsControlStates[argName].shown}">
+                                        {{arg.name}}
+                                        <tooltip v-if="arg.description" :disabled="!shapePropsControlStates[argName].shown">{{arg.description}}</tooltip>
+                                    </td>
+                                    <td class="value" width="50%">
+                                        <PropertyInput
+                                            :key="`prop-input-${item.id}-${item.shape}-${argName}-${item.shapeProps.thick}`"
+                                            :editorId="editorId"
+                                            :descriptor="arg"
+                                            :value="item.shapeProps[argName]"
+                                            :shapeProps="item.shapeProps"
+                                            :disabled="!shapePropsControlStates[argName].shown"
+                                            :schemeContainer="schemeContainer"
+                                            :leftOriented="argName === 'sourceCap'"
+                                            :itemId="item.id"
+                                            @changed="onShapePropChange(argName, arg.type, $event)"
+                                        />
+                                    </td>
+                                </template>
+                            </tr>
+                        </template>
                     </tbody>
                 </table>
             </panel>
@@ -258,6 +260,7 @@ import GeneralPanel from './GeneralPanel.vue';
 import PositionPanel from './PositionPanel.vue';
 import LinksPanel from './LinksPanel.vue';
 import Shape from '../items/shapes/Shape.js';
+import { markRaw } from 'vue';
 import ColorPicker from '../ColorPicker.vue';
 import BehaviorProperties from './BehaviorProperties.vue';
 import {ItemInteractionMode, supportedCursorOptions} from '../../../scheme/Item.js';
@@ -265,7 +268,6 @@ import {knownBlendModes} from '../../../scheme/ItemConst';
 import StylesPalette from './StylesPalette.vue';
 import NumberTextfield from '../../NumberTextfield.vue';
 import { DEFAULT_ITEM_MODIFICATION_CONTEXT, ITEM_MODIFICATION_CONTEXT_RESIZED, ITEM_MODIFICATION_CONTEXT_ROTATED } from '../../../scheme/SchemeContainer.js';
-import StoreUtils from '../../../store/StoreUtils.js';
 import PropertyInput from './PropertyInput.vue';
 import utils from '../../../utils.js';
 import myMath from '../../../myMath.js';
@@ -304,14 +306,14 @@ export default {
         EditorEventBus.item.changed.specific.$on(this.editorId, this.item.id, this.onItemChanged);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.behaviorPanel.requested.$off(this.editorId, this.onBehaviorPanelRequested);
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChanged);
     },
 
     mounted() {
         this.oldShape = this.item.shape;
-        this.shapeComponent = Shape.find(this.item.shape);
+        this.shapeComponent = markRaw(Shape.find(this.item.shape));
         this.updateShapePropsDependencies();
     },
 
@@ -324,7 +326,7 @@ export default {
             knownCursors: supportedCursorOptions,
 
             knownShapes,
-            shapeComponent: shapeComponent,
+            shapeComponent: markRaw(shapeComponent),
             oldShape: this.item.shape,
             knownBlendModes: utils.clone(knownBlendModes),
 
@@ -434,7 +436,7 @@ export default {
                     box.area[areaProperty] = value;
                     this.schemeContainer.updateEditBoxItems(box, false, ITEM_MODIFICATION_CONTEXT_RESIZED);
                     if (box.items.length === 1) {
-                        StoreUtils.setItemControlPoints(this.$store, box.items[0]);
+                        EditorEventBus.itemControlPointsRefreshRequested.$emit(this.editorId, box.items[0].id);
                     }
                 } else if (areaProperty === 'r') {
                     box.area.r = value;

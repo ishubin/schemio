@@ -25,7 +25,7 @@
         </clipPath>
 
         <g :style="{'clip-path': `url(#entity-clip-path-${this.item.id})`}">
-            <template v-for="(field, idx) in fields">
+            <template v-for="(field, idx) in fields" :key="idx">
                 <line v-if="item.shapeProps.lineSize > 0 && idx > 0"
                     :x1="0"
                     :y1="Math.min(item.shapeProps.headerHeight, item.area.h) + idx * fieldHeight"
@@ -671,7 +671,7 @@ export default {
     beforeMount() {
         EditorEventBus.item.changed.specific.$on(this.editorId, this.item.id, this.onItemChanged);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChanged);
     },
 

@@ -61,7 +61,8 @@
 import htmlSanitize from '../../../../htmlSanitize';
 import utils from '../../../utils';
 import { Keys, identifyKeyPress } from '../../../events';
-import { Editor, EditorContent } from '@tiptap/vue-2';
+import { Editor, EditorContent } from '@tiptap/vue-3';
+import { markRaw } from 'vue';
 import EmoticonTipTapExtension from './IconTipTapExtension';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -90,7 +91,7 @@ export default {
         this.init();
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.removeEventListener('keydown', this.onKeyDown);
         EditorEventBus.textSlot.moved.$off(this.editorId, this.closeEditBox);
     },
@@ -184,7 +185,7 @@ export default {
 
         init() {
             if (this.textSlot.display !== 'textarea' && this.textSlot.display !== 'dropdown' & this.textSlot.display !== 'textfield') {
-                this.editor = this.createEditor(this.text);
+                this.editor = markRaw(this.createEditor(this.text));
             }
         },
 

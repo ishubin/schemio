@@ -137,7 +137,7 @@ export default {
         });
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         this.themeObserver.disconnect();
     },
 

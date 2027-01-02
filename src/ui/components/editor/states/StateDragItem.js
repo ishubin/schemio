@@ -11,7 +11,6 @@ import {Logger} from '../../../logger';
 import '../../../typedef';
 import shortid from 'shortid';
 import { Keys } from '../../../events';
-import StoreUtils from '../../../store/StoreUtils.js';
 import utils from '../../../utils.js';
 import SchemeContainer, { DEFAULT_ITEM_MODIFICATION_CONTEXT } from '../../../scheme/SchemeContainer.js';
 import { worldScalingVectorOnItem, localPointOnItem, isItemDescendantOf } from '../../../scheme/ItemMath.js';
@@ -97,7 +96,7 @@ class EditBoxState extends SubState {
     }
 
     mouseUp(x, y, mx, my, object, event) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
 
         this.withEditBox(editBox => {
             if (editBox.connectorPoints.length > 0) {
@@ -162,14 +161,14 @@ class EditBoxState extends SubState {
 }
 
 class DragControlPointState extends SubState {
-    constructor(parentState, itemId, pointId, x, y, mx, my) {
+    constructor(parentState, controlPointInfo, x, y, mx, my) {
         super(parentState, 'resize-edit-box');
-        this.itemId = itemId;
-        this.pointId = pointId;
+        this.itemId = controlPointInfo.item.id;
+        this.pointId = controlPointInfo.pointId;
         this.originalPoint = {x, y, mx, my};
         /** @type {SchemeContainer} */
         this.schemeContainer = parentState.schemeContainer;
-        this.controlPoint = this.findItemControlPoint(this.pointId);
+        this.controlPoint = this.findItemControlPoint(controlPointInfo);
         if (this.controlPoint) {
             this.controlPointOriginalX = this.controlPoint.x;
             this.controlPointOriginalY = this.controlPoint.y;
@@ -198,20 +197,20 @@ class DragControlPointState extends SubState {
             }
             this.schemeContainer.reindexItems();
             this.schemeContainer.updateEditBox();
-            StoreUtils.setItemControlPoints(this.store, item);
+            EditorEventBus.itemControlPointsRefreshRequested.$emit(this.editorId, item.id);
             this.listener.onSchemeChangeCommitted();
             this.listener.onItemsHighlighted({itemIds: [], showPins: false});
             this.migrateToPreviousSubState();
         });
     }
 
-    findItemControlPoint(pointId) {
+    findItemControlPoint(controlPointInfo) {
         const item = this.schemeContainer.findItemById(this.itemId);
         if (!item) {
             return null;
         }
         if (item.shape === 'connector') {
-            pointId = parseInt(pointId);
+            const pointId = parseInt(controlPointInfo.pointId);
             const p = item.shapeProps.points[pointId];
             if (!p) {
                 return null;
@@ -227,14 +226,11 @@ class DragControlPointState extends SubState {
             };
         }
 
-        for(let i = 0; i < this.store.state.itemControlPoints.length; i++) {
-            const controlPoint = this.store.state.itemControlPoints[i];
-            if (controlPoint.id === pointId) {
-                return controlPoint.point;
-            }
+        // for regular shapes the position travels with the drag-start event
+        if (isNaN(controlPointInfo.x) || isNaN(controlPointInfo.y)) {
+            return null;
         }
-
-        return null;
+        return { x: controlPointInfo.x, y: controlPointInfo.y };
     }
 
     findEditBoxConnectorPointIdx(itemId, pointId) {
@@ -251,7 +247,7 @@ class DragControlPointState extends SubState {
     }
 
     handleControlPointDrag(x, y) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
 
         this.schemeContainer.withItem(this.itemId, item => {
             if (this.controlPoint) {
@@ -290,7 +286,7 @@ class DragControlPointState extends SubState {
                     this.schemeContainer.readjustItem(item.id, IS_SOFT, ITEM_MODIFICATION_CONTEXT_DEFAULT, this.getUpdatePrecision());
 
                     // updating all control points as they might affect one another
-                    StoreUtils.setItemControlPoints(this.store, item);
+                    EditorEventBus.itemControlPointsRefreshRequested.$emit(this.editorId, item.id);
                     this.schemeContainer.updateItemClones(item);
                 }
             }
@@ -323,7 +319,7 @@ class DragControlPointState extends SubState {
 
                 // since this function can only be called if the connector is selected
                 // we should update connector path so that it can be rendered in multi item edit box
-                StoreUtils.setSelectedConnector(this.store, item);
+                EditorEventBus.selectedConnectorRefreshRequested.$emit(this.editorId, item.id);
             }
         });
     }
@@ -442,7 +438,7 @@ class DragControlPointState extends SubState {
 
         // since this function can only be called if the connector is selected
         // we should update connector path so that it can be rendered in multi item edit box
-        StoreUtils.setSelectedConnector(this.store, item);
+        EditorEventBus.selectedConnectorRefreshRequested.$emit(this.editorId, item.id);
     }
 }
 
@@ -525,7 +521,7 @@ class ResizeEditBoxState extends EditBoxState {
     }
 
     mouseMove(x, y, mx, my, object, event) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
 
         if (event.buttons === 0) {
             this.mouseUp(x, y, mx, my, object, event);
@@ -543,7 +539,7 @@ class ResizeEditBoxState extends EditBoxState {
                 editBox,
                 this.editBoxOriginalArea,
                 this.originalPoint,
-                this.store,
+                this.editorId,
                 this,
                 x, y,
                 this.draggerEdges,
@@ -560,7 +556,7 @@ class ResizeEditBoxState extends EditBoxState {
             if (editBox.items.length === 1) {
                 // perhaps this should be optimized to only update the control points so it doesn't re-create the same array of control points
                 // But setting it from scratch is safer
-                StoreUtils.setItemControlPoints(this.store, editBox.items[0]);
+                EditorEventBus.itemControlPointsRefreshRequested.$emit(this.editorId, editBox.items[0].id);
             }
             this.schemeContainer.updateEditBoxConnectorPoints();
             updateEditBoxWorldPivot(editBox);
@@ -668,7 +664,7 @@ class DragEditBoxState extends EditBoxState {
     }
 
     mouseMove(x, y, mx, my, object, event) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
 
         if (!this.schemeContainer.editBox) {
             this.migrateToPreviousSubState();
@@ -688,7 +684,7 @@ class DragEditBoxState extends EditBoxState {
             const preSnapDx = x - this.originalPoint.x;
             const preSnapDy = y - this.originalPoint.y;
 
-            StoreUtils.clearItemSnappers(this.store);
+            EditorEventBus.snappersCleared.$emit(this.editorId);
             const snapResult = this.snapPoints(this.boxPointsForSnapping, editBox.itemIds, preSnapDx, preSnapDy);
 
             editBox.area.x = this.editBoxOriginalArea.x + snapResult.dx;
@@ -698,8 +694,8 @@ class DragEditBoxState extends EditBoxState {
 
             // Fixing bug #392 where connector outline is rendered stale while connector itself gets readjusted
             if (editBox.items.length === 1 && editBox.items[0].shape === 'connector') {
-                StoreUtils.setItemControlPoints(this.store, editBox.items[0]);
-                StoreUtils.setSelectedConnector(this.store, editBox.items[0]);
+                EditorEventBus.itemControlPointsRefreshRequested.$emit(this.editorId, editBox.items[0].id);
+                EditorEventBus.selectedConnectorRefreshRequested.$emit(this.editorId, editBox.items[0].id);
             }
 
             // checking if it can fit into another item
@@ -1017,7 +1013,7 @@ class IdleState extends SubState {
                 this.reset();
                 return;
             } else if (this.clickedObject.type === ObjectTypes.CONTROL_POINT) {
-                this.migrate(new DragControlPointState(this.parentState, this.clickedObject.controlPoint.item.id, this.clickedObject.controlPoint.pointId, x, y, mx, my));
+                this.migrate(new DragControlPointState(this.parentState, this.clickedObject.controlPoint, x, y, mx, my));
                 this.reset();
                 return;
             }
@@ -1125,7 +1121,7 @@ class IdleState extends SubState {
             });
             this.listener.onItemChanged(item.id);
             this.schemeContainer.readjustItem(item.id, IS_SOFT, ITEM_MODIFICATION_CONTEXT_DEFAULT, this.getUpdatePrecision());
-            StoreUtils.setSelectedConnector(this.store, item);
+            EditorEventBus.selectedConnectorRefreshRequested.$emit(this.editorId, item.id);
             this.schemeContainer.reindexItems();
             this.schemeContainer.updateEditBox();
             this.listener.onSchemeChangeCommitted();
@@ -1161,7 +1157,7 @@ class IdleState extends SubState {
         item.shapeProps.points.splice(pointId, 1);
         this.listener.onItemChanged(item.id);
         this.schemeContainer.readjustItem(item.id, IS_SOFT, ITEM_MODIFICATION_CONTEXT_DEFAULT, this.getUpdatePrecision());
-        StoreUtils.setSelectedConnector(this.store, item);
+        EditorEventBus.selectedConnectorRefreshRequested.$emit(this.editorId, item.id);
         this.schemeContainer.reindexItems();
         this.schemeContainer.updateEditBox();
         this.listener.onSchemeChangeCommitted();
@@ -1237,13 +1233,13 @@ export default class StateDragItem extends State {
         super.mouseMove(x, y, mx, my, object, event);
 
         if (event.buttons === 0) {
-            StoreUtils.clearItemSnappers(this.store);
+            EditorEventBus.snappersCleared.$emit(this.editorId);
         }
     }
 
     mouseUp(x, y, mx, my, object, event) {
         super.mouseUp(x, y, mx, my, object, event);
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
     }
 
     shouldAllowFloatingHelperPanel() {
@@ -1258,7 +1254,7 @@ export default class StateDragItem extends State {
     }
 }
 
-export function dragEditBoxByDragger(editBox, editBoxOriginalArea, originalPoint, store, snapper, x, y, draggerEdges, lockedRatio) {
+export function dragEditBoxByDragger(editBox, editBoxOriginalArea, originalPoint, editorId, snapper, x, y, draggerEdges, lockedRatio) {
     let nx = editBox.area.x,
         ny = editBox.area.y,
         nw = editBox.area.w,
@@ -1284,7 +1280,7 @@ export function dragEditBoxByDragger(editBox, editBoxOriginalArea, originalPoint
     const rightVector = {x: p1.x - p0.x, y: p1.y - p0.y};
     const bottomVector = {x: p2.x - p0.x, y: p2.y - p0.y};
 
-    StoreUtils.clearItemSnappers(store);
+    EditorEventBus.snappersCleared.$emit(editorId);
     const snapEdge = (x1, y1, x2, y2, vector) => {
         const p0 = myMath.worldPointInArea(x1, y1, editBoxOriginalArea);
         const p1 = myMath.worldPointInArea(x2, y2, editBoxOriginalArea);

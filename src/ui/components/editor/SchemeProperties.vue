@@ -10,11 +10,11 @@
                 <input class="textfield" type="text" v-model="schemeContainer.scheme.name" placeholder="Title ..." @change="onPropertyChange('name')"/>
 
                 <h5 class="section" v-if="schemeTagsEnabled">Tags</h5>
-                <vue-tags-input v-if="schemeTagsEnabled" v-model="schemeTag"
+                <tags-input v-if="schemeTagsEnabled" v-model="schemeTag"
                     :tags="schemeTags"
                     :autocomplete-items="filteredSchemeTags"
                     @tags-changed="onSchemeTagChange"
-                    ></vue-tags-input>
+                    ></tags-input>
 
                 <h5 class="section">Description</h5>
                 <RichTextEditor :value="schemeContainer.scheme.description"
@@ -80,7 +80,7 @@
 </template>
 
 <script>
-import VueTagsInput from '@johmun/vue-tags-input';
+import TagsInput from '../TagsInput.vue';
 import RichTextEditor from './text-editor/RichTextEditor.vue';
 import ColorPicker from '../editor/ColorPicker.vue';
 import Panel from '../editor/Panel.vue';
@@ -94,7 +94,7 @@ export default {
         schemeContainer  : { type: Object },
         schemeTagsEnabled: { type: Boolean, default: true },
     },
-    components: {VueTagsInput, RichTextEditor, ColorPicker, Panel, Tooltip},
+    components: {TagsInput, RichTextEditor, ColorPicker, Panel, Tooltip},
     mounted() {
         if (this.$store.state.apiClient && this.$store.state.apiClient.getTags) {
             this.$store.state.apiClient.getTags().then(tags => {
@@ -105,7 +105,7 @@ export default {
         }
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
     },
     data() {
         return {

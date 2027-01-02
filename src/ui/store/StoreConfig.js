@@ -21,17 +21,10 @@ export const StoreConfig = {
 
         apiClient: null,
 
-        editorSubStateName: null,
-
         itemMenu: {
             artPackIds: new Set(),
             artPacks: [],
             shapeGroupIds: new Set()
-        },
-
-        // used in "connecting" state
-        connecting: {
-            connectorItem: null
         },
 
         patch: {
@@ -60,30 +53,6 @@ export const StoreConfig = {
 
         itemSurround: {
             padding: 40
-        },
-
-        itemControlPoints: [],
-
-        // used when only single connector is selected
-        // in this case we need to render its path to make it highlighted
-        selectedConnectorPath: null,
-        selectedConnector: null,
-
-        multiSelectBox: null,
-
-        // used to render snapping lines when user drags item and it is snapped to other items
-        snappers: {
-            horizontal: null,
-            vertical: null,
-        },
-
-        // used to display proposed new items
-        connectorProposedDestination: {
-            shown: false,
-            connectorItemId: null,
-            mx: 0, // value on x viewport axis
-            my: 0, // value on y viewport axis
-            primaryShapeId: null,
         },
 
         // used for storing information about images that were dropped on svg editor
@@ -150,54 +119,9 @@ export const StoreConfig = {
             state.snap.items = enabled;
             myStorage.save('snap.items', enabled);
         },
-        SET_EDITOR_SUB_STATE_NAME(state, stateName) {
-            state.editorSubStateName = stateName;
-        },
         SET_ITEM_SURROUND_PADDING(state, padding) {
             state.itemSurround.padding = padding;
         },
-
-        /*************** Item Control Points *****************/
-        SET_ITEM_CONTROL_POINTS(state, itemControlPoints) {
-            state.itemControlPoints = itemControlPoints;
-        },
-        CLEAR_ITEM_CONTROL_POINTS(state) {
-            state.itemControlPoints.length = 0;
-        },
-
-        SET_MULTI_SELECT_BOX(state, box) {
-            state.multiSelectBox = box;
-        },
-
-        SET_SELECTED_CONNECTOR_WITH_PATH(state, {item, path}) {
-            state.selectedConnectorPath = path;
-            state.selectedConnector = item;
-        },
-
-        /************ Snappers ****************/
-        SET_ITEM_SNAPPER(state, snapper) {
-            if (snapper.snapperType === 'horizontal') {
-                state.snappers.horizontal = snapper;
-            } else if (snapper.snapperType === 'vertical') {
-                state.snappers.vertical = snapper;
-            }
-        },
-        CLEAR_ITEM_SNAPPERS(state) {
-            state.snappers.horizontal = null;
-            state.snappers.vertical = null;
-        },
-
-        PROPOSE_CONNECTOR_DESTINATION_ITEMS(state, {connectorItemId, mx, my, primaryShapeId}) {
-            state.connectorProposedDestination.connectorItemId = connectorItemId;
-            state.connectorProposedDestination.mx = mx;
-            state.connectorProposedDestination.my = my;
-            state.connectorProposedDestination.shown = true;
-            state.connectorProposedDestination.primaryShapeId = primaryShapeId;
-        },
-        DISABLE_PROPOSE_CONNECTOR_DESTINATION_ITEMS(state) {
-            state.connectorProposedDestination.shown = false;
-        },
-
 
         UPDATE_IMAGE_UPLOAD_STATUS(state,  { imageId, uploading, uploadFailed }) {
             if (uploadFailed) {
@@ -335,10 +259,6 @@ export const StoreConfig = {
             }
         },
 
-        SET_CURRENT_CONNECTOR(state, {item}) {
-            state.connecting.connectorItem = item;
-        },
-
         ADD_ART_PACK(state, {artPack, artPackId}) {
             if (!state.itemMenu.artPackIds.has(artPackId)) {
                 state.itemMenu.artPacks.push({
@@ -394,42 +314,8 @@ export const StoreConfig = {
             commit('SET_ITEM_SNAP', enabled);
         },
 
-        setEditorSubStateName({commit}, stateName) {
-            commit('SET_EDITOR_SUB_STATE_NAME', stateName);
-        },
-
         setItemSurroundPadding({commit}, padding) {
             commit('SET_ITEM_SURROUND_PADDING', padding);
-        },
-
-        setItemControlPoints({commit}, itemControlPoints) {
-            const list = [];
-            forEach(itemControlPoints, (controlPoint, pointId) => {
-                list.push({
-                    id: pointId,
-                    point: controlPoint
-                });
-            });
-            commit('SET_ITEM_CONTROL_POINTS', list);
-        },
-
-        clearItemControlPoints({commit}) {
-            commit('CLEAR_ITEM_CONTROL_POINTS');
-        },
-
-        setMultiSelectBox({commit}, box) {
-            commit('SET_MULTI_SELECT_BOX', box);
-        },
-
-        setSelectedConnectorWithPath({commit}, {item, path}) {
-            commit('SET_SELECTED_CONNECTOR_WITH_PATH', {item, path});
-        },
-
-        setItemSnapper({commit}, snapper) {
-            commit('SET_ITEM_SNAPPER', snapper);
-        },
-        clearItemSnappers({commit}) {
-            commit('CLEAR_ITEM_SNAPPERS');
         },
 
         toggleAutoRemount({commit}) {
@@ -442,13 +328,6 @@ export const StoreConfig = {
 
         toggleItemDetailMarkers({commit}) {
             commit('TOGGLE_ITEM_DETAIL_MARKERS');
-        },
-
-        proposeConnectorDestinationItems({commit}, {connectorItemId, mx, my, primaryShapeId}) {
-            commit('PROPOSE_CONNECTOR_DESTINATION_ITEMS', {connectorItemId, mx, my, primaryShapeId});
-        },
-        disableProposeConnectorDestinationItems({commit}) {
-            commit('DISABLE_PROPOSE_CONNECTOR_DESTINATION_ITEMS');
         },
 
         updateImageUploadStatus({commit}, { imageId, uploading, uploadFailed }) {
@@ -498,10 +377,6 @@ export const StoreConfig = {
             commit('UPDATE_PATCH_DIFF_COLOR', {changeType, color});
         },
 
-        setCurrentConnector({commit}, item) {
-            commit('SET_CURRENT_CONNECTOR', {item});
-        },
-
         addArtPack({commit}, {artPack, artPackId}) {
             commit('ADD_ART_PACK', {artPack, artPackId});
         },
@@ -518,13 +393,6 @@ export const StoreConfig = {
     getters: {
         apiClient: state => state.apiClient,
 
-        itemControlPointsList: state => state.itemControlPoints,
-
-        multiSelectBox: state => state.multiSelectBox,
-
-        horizontalSnapper: state => state.snappers.horizontal,
-        verticalSnapper: state => state.snappers.vertical,
-
         shouldSnapToGrid: state => state.snap.grid,
         shouldSnapToItems: state => state.snap.items,
 
@@ -532,20 +400,13 @@ export const StoreConfig = {
         showPivot: state => state.showPivot,
         showItemDetailMarkers: state => state.showItemDetailMarkers,
 
-        connectorProposedDestination: state => state.connectorProposedDestination,
-
         statusMessage: state => state.statusMessage,
-
-        selectedConnectorPath: state => state.selectedConnectorPath,
-        selectedConnector: state => state.selectedConnector,
 
         systemMessages: state => state.systemMessages,
 
         drawEpsilon: state => state.draw.epsilon,
         drawPencilSize: state => state.draw.pencilSize,
         drawBrushSize: state => state.draw.brushSize,
-
-        editorSubStateName: state => state.editorSubStateName,
 
         patchAdditionsColor: state => state.patch.settings.additionsColor,
         patchDeletionsColor: state => state.patch.settings.deletionsColor,

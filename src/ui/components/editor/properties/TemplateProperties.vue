@@ -89,7 +89,7 @@ export default {
         EditorEventBus.schemeRebased.$on(this.editorId, this.onSchemeRebased);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         this.updateDelayer.destroy();
         EditorEventBus.item.templateArgsUpdated.specific.$off(this.editorId, this.itemId, this.updateTemplateArgs);
         EditorEventBus.schemeRebased.$off(this.editorId, this.onSchemeRebased);

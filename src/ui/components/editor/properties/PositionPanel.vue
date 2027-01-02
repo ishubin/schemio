@@ -75,7 +75,7 @@ export default {
         EditorEventBus.editBox.updated.$on(this.editorId, this.onEditBoxChange);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.editBox.updated.$off(this.editorId, this.onEditBoxChange);
     },
 

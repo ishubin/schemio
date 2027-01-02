@@ -1,8 +1,5 @@
-import Vue from 'vue';
-import Vuex from "vuex";
+import { createStore } from "vuex";
 import { StoreConfig } from "./StoreConfig";
 
-Vue.use(Vuex);
-
-const store = new Vuex.Store(StoreConfig);
+const store = createStore(StoreConfig);
 export default store;

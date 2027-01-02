@@ -2672,6 +2672,114 @@ ul.links-editor .edit-link:hover {
     background: none;
 }
 
+.vue-tags-input {
+    position: relative;
+}
+
+.vue-tags-input .input {
+    border: 1px solid #ccc;
+    display: flex;
+    padding: 4px;
+    flex-wrap: wrap;
+}
+
+.vue-tags-input ul.tags {
+    margin: 0;
+    padding: 0;
+    list-style-type: none;
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.vue-tags-input .tag {
+    background-color: #5C6BC0;
+    color: #fff;
+    border-radius: 2px;
+    display: flex;
+    padding: 3px 5px;
+    margin: 2px;
+    font-size: .85em;
+    align-items: center;
+}
+
+.vue-tags-input .tag .content {
+    display: flex;
+    align-items: center;
+}
+
+.vue-tags-input .tag .tag-center {
+    position: relative;
+}
+
+.vue-tags-input .tag .actions {
+    margin-left: 2px;
+    display: flex;
+    align-items: center;
+    font-size: 1.15em;
+}
+
+.vue-tags-input .tag .actions i {
+    cursor: pointer;
+    font-style: normal;
+}
+
+.vue-tags-input .tag.deletion-mark {
+    background-color: #e54d42;
+}
+
+.vue-tags-input .new-tag-input-wrapper {
+    display: flex;
+    flex: 1 0 auto;
+    padding: 3px 5px;
+    margin: 2px;
+    font-size: .85em;
+    list-style: none;
+}
+
+.vue-tags-input .new-tag-input-wrapper input {
+    flex: 1 0 auto;
+    min-width: 100px;
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: none;
+}
+
+.vue-tags-input .new-tag-input {
+    line-height: inherit;
+}
+
+.vue-tags-input .new-tag-input:focus {
+    outline: none;
+}
+
+.vue-tags-input .autocomplete {
+    border: 1px solid #ccc;
+    border-top: none;
+    position: absolute;
+    width: 100%;
+    background-color: #fff;
+    z-index: 20;
+}
+
+.vue-tags-input .autocomplete ul {
+    margin: 0;
+    padding: 0;
+    list-style-type: none;
+}
+
+.vue-tags-input .autocomplete .item > div {
+    cursor: pointer;
+    padding: 3px 6px;
+    width: 100%;
+}
+
+.vue-tags-input .autocomplete .selected-item {
+    background-color: #5C6BC0;
+    color: #fff;
+}
+
 /******************* Create Item Menu *****************/
 .item-menu {
     padding: 5px 5px 15px 5px;

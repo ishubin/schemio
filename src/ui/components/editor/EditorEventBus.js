@@ -457,6 +457,54 @@ const EditorEventBus = {
         $on: (editorId, callback) => $on(editorId, 'connector-requested', [], callback),
         $off: (editorId, callback) => $off(editorId, 'connector-requested', [], callback),
         $emit: (editorId, sourceItem, sourcePin, x, y) => $emit(editorId, 'connector-requested', [], sourceItem, sourcePin, x, y),
+    },
+
+    multiSelectBoxUpdated: {
+        $on: (editorId, callback) => $on(editorId, 'multi-select-box-updated', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'multi-select-box-updated', [], callback),
+        $emit: (editorId, isShown, x = 0, y = 0, w = 0, h = 0) => $emit(editorId, 'multi-select-box-updated', [], isShown, x, y, w, h),
+    },
+
+    itemControlPointsRefreshRequested: {
+        $on: (editorId, callback) => $on(editorId, 'item-control-points-refresh-requested', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'item-control-points-refresh-requested', [], callback),
+        $emit: (editorId, itemId) => $emit(editorId, 'item-control-points-refresh-requested', [], itemId),
+    },
+
+    snapperUpdated: {
+        $on: (editorId, callback) => $on(editorId, 'snapper-updated', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'snapper-updated', [], callback),
+        $emit: (editorId, snapperType, value) => $emit(editorId, 'snapper-updated', [], snapperType, value),
+    },
+
+    snappersCleared: {
+        $on: (editorId, callback) => $on(editorId, 'snappers-cleared', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'snappers-cleared', [], callback),
+        $emit: (editorId) => $emit(editorId, 'snappers-cleared', []),
+    },
+
+    selectedConnectorRefreshRequested: {
+        $on: (editorId, callback) => $on(editorId, 'selected-connector-refresh-requested', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'selected-connector-refresh-requested', [], callback),
+        $emit: (editorId, itemId) => $emit(editorId, 'selected-connector-refresh-requested', [], itemId),
+    },
+
+    connectorProposedDestinationUpdated: {
+        $on: (editorId, callback) => $on(editorId, 'connector-proposed-destination-updated', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'connector-proposed-destination-updated', [], callback),
+        $emit: (editorId, isShown, connectorItemId = null, mx = 0, my = 0, primaryShapeId = null) => $emit(editorId, 'connector-proposed-destination-updated', [], isShown, connectorItemId, mx, my, primaryShapeId),
+    },
+
+    connectingConnectorItemUpdated: {
+        $on: (editorId, callback) => $on(editorId, 'connecting-connector-item-updated', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'connecting-connector-item-updated', [], callback),
+        $emit: (editorId, item) => $emit(editorId, 'connecting-connector-item-updated', [], item),
+    },
+
+    editorSubStateNameUpdated: {
+        $on: (editorId, callback) => $on(editorId, 'editor-sub-state-name-updated', [], callback),
+        $off: (editorId, callback) => $off(editorId, 'editor-sub-state-name-updated', [], callback),
+        $emit: (editorId, stateName) => $emit(editorId, 'editor-sub-state-name-updated', [], stateName),
     }
 };
 

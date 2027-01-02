@@ -130,7 +130,7 @@ export default {
         };
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         this.funcModal.updateDelayer.destroy();
     },
 

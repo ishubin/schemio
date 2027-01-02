@@ -477,7 +477,7 @@ export default {
         EditorEventBus.component.loadFailed.specific.$on(this.editorId, this.item.id, this.onComponentLoadFailed);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.custom.$off('mouse-move', this.editorId, this.item.id, this.onMouseMove);
         EditorEventBus.item.custom.$off('mouse-down', this.editorId, this.item.id, this.onMouseDown);
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChanged);

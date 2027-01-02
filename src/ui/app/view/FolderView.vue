@@ -4,11 +4,13 @@
 <template>
     <div class="folder-view web-view">
         <schemio-header>
-            <div slot="loader">
-                <div v-if="isLoading" class="loader">
-                    <div class="loader-element"></div>
+            <template v-slot:loader>
+                <div>
+                    <div v-if="isLoading" class="loader">
+                        <div class="loader-element"></div>
+                    </div>
                 </div>
-            </div>
+            </template>
         </schemio-header>
 
         <div class="middle-content">
@@ -65,7 +67,7 @@
                                 </router-link>
                             </td>
                             <td class="time-column">
-                                <span v-if="entry.modifiedTime">{{entry.modifiedTime | formatDateTime }}</span>
+                                <span v-if="entry.modifiedTime">{{formatDateTime(entry.modifiedTime)}}</span>
                             </td>
                             <td class="operation-column">
                                 <menu-dropdown v-if="entry.name !== '..' && !viewOnly" name="" iconClass="fas fa-ellipsis-v" :options="entry.menuOptions"
@@ -133,6 +135,7 @@ import Modal from '../../components/Modal.vue';
 import CreateNewSchemeModal from '../../components/CreateNewSchemeModal.vue';
 import MenuDropdown from '../../components/MenuDropdown.vue';
 import MoveToFolderModal from '../components/MoveToFolderModal.vue';
+import {formatDateTime as formatDateTimeFn} from '../../vue.formatters';
 
 const _kindPrefix = (kind) => kind === 'dir' ? 'a': 'b';
 function entriesSorter(a, b) {
@@ -237,6 +240,10 @@ export default {
     },
 
     methods: {
+        formatDateTime(encodedDate) {
+            return formatDateTimeFn(encodedDate);
+        },
+
         reload() {
             this.nextPageToken = null;
             this.entries = [];

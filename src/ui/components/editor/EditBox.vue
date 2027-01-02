@@ -501,7 +501,8 @@ import Shape from './items/shapes/Shape';
 import StoreUtils from '../../store/StoreUtils';
 import StrokePattern from './items/StrokePattern';
 import myMath from '../../myMath';
-import { itemCompleteTransform, worldPointOnItem } from '../../scheme/ItemMath';
+import {forEach} from '../../collections';
+import { itemCompleteTransform, worldPointOnItem, worldScalingVectorOnItem } from '../../scheme/ItemMath';
 import EditorEventBus from './EditorEventBus';
 import utils from '../../utils';
 import { jsonDiff } from '../../json-differ';
@@ -538,6 +539,49 @@ function computeEditBoxPath(editBox) {
         return shape.computeEditBoxOutline(item);
     }
     return `M 0 0 L ${editBox.area.w} 0  L ${editBox.area.w} ${editBox.area.h} L 0 ${editBox.area.h} Z`;
+}
+
+/**
+ * @param {Item} item
+ * @returns {Array|null} list of {id, point} control points, or null when the item has none
+ */
+function computeItemControlPoints(item) {
+    // For templated items we don't want users to allow editing of shapes with control points
+    if (!item || (item.meta.templated && item.meta.templateRootId)) {
+        return null;
+    }
+    const shape = Shape.find(item.shape);
+    if (!shape || !shape.controlPoints) {
+        return null;
+    }
+    const controlPoints = shape.controlPoints.make(item);
+
+    // since item control points are supposed to be used by edit box and it uses scale of 1 always
+    // we need to convert positions of those points by recalculating the complete scaling effect
+    // of the item relative to the world
+    const scalingVector = worldScalingVectorOnItem(item);
+
+    forEach(controlPoints, controlPoint => {
+        controlPoint.x = controlPoint.x * scalingVector.x;
+        controlPoint.y = controlPoint.y * scalingVector.y;
+    });
+
+    const list = [];
+    forEach(controlPoints, (controlPoint, pointId) => {
+        list.push({
+            id: pointId,
+            point: controlPoint
+        });
+    });
+    return list;
+}
+
+/**
+ * @param {Item} item
+ * @returns {String|null} svg path outline of the connector, or null
+ */
+function computeSelectedConnectorPath(item) {
+    return item ? Shape.find(item.shape).computeOutline(item) : null;
 }
 
 function createCustomControlAxis(place) {
@@ -584,7 +628,7 @@ export default {
 
     beforeMount() {
         // reseting selected connector if it was set previously
-        StoreUtils.setSelectedConnector(this.$store, null);
+        this.selectedConnectorPath = null;
         if (this.editBox.templateRef && this.editBox.templateItemRoot) {
             this.fetchTemplate(this.editBox.templateRef);
         }
@@ -596,29 +640,35 @@ export default {
             this.configureCustomControls(item);
 
             if (item.shape === 'connector' && this.editBox.itemIds.size === 1) {
-                StoreUtils.setSelectedConnector(this.$store, item);
+                this.selectedConnectorPath = computeSelectedConnectorPath(item);
             }
 
-            StoreUtils.setItemControlPoints(this.$store, item);
+            this.controlPoints = computeItemControlPoints(item) || [];
         } else {
-            StoreUtils.clearItemControlPoints(this.$store);
+            this.controlPoints = [];
         }
     },
 
     mounted() {
         this.onCursorChange(this.cursor);
         EditorEventBus.colorControlToggled.$on(this.editorId, this.onColorControlToggled);
+        EditorEventBus.itemControlPointsRefreshRequested.$on(this.editorId, this.onItemControlPointsRefreshRequested);
+        EditorEventBus.selectedConnectorRefreshRequested.$on(this.editorId, this.onSelectedConnectorRefreshRequested);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         this.clearConnectionStarterTimeout();
         EditorEventBus.colorControlToggled.$off(this.editorId, this.onColorControlToggled);
+        EditorEventBus.itemControlPointsRefreshRequested.$off(this.editorId, this.onItemControlPointsRefreshRequested);
+        EditorEventBus.selectedConnectorRefreshRequested.$off(this.editorId, this.onSelectedConnectorRefreshRequested);
     },
 
     data() {
         return {
             draggerSize: window.innerWidth > 900 ? 5 : 8,
             controlPointSize: window.innerWidth > 900 ? 6 : 10,
+            controlPoints: [],
+            selectedConnectorPath: null,
             connectionStarterDisplayed: false,
             connectionStarterTimerId: null,
 
@@ -916,6 +966,19 @@ export default {
             this.$emit('template-properties-updated-requested');
         },
 
+        onSelectedConnectorRefreshRequested(itemId) {
+            if (this.editBox.items.length === 1 && this.editBox.items[0].id === itemId) {
+                const item = this.editBox.items[0];
+                this.selectedConnectorPath = item.shape === 'connector' ? computeSelectedConnectorPath(item) : null;
+            }
+        },
+
+        onItemControlPointsRefreshRequested(itemId) {
+            if (this.editBox.items.length === 1 && this.editBox.items[0].id === itemId) {
+                this.controlPoints = computeItemControlPoints(this.editBox.items[0]) || [];
+            }
+        },
+
         onColorControlToggled(expanded) {
             // using a timeout to prevent any race conditions when this event is being triggered by multiple color pickers
             // This can happen when user clicks from one toggled color picker to another and it first handles the expand event from new color picker
@@ -962,10 +1025,10 @@ export default {
         },
 
         svgConnectorCompleteTransform() {
-            if (!this.$store.getters.selectedConnector) {
+            if (!this.selectedConnectorPath || this.editBox.items.length !== 1) {
                 return '';
             }
-            const m = itemCompleteTransform(this.$store.getters.selectedConnector);
+            const m = itemCompleteTransform(this.editBox.items[0]);
             return `matrix(${m[0][0]},${m[1][0]},${m[0][1]},${m[1][1]},${m[0][2]},${m[1][2]})`
         },
 
@@ -998,20 +1061,12 @@ export default {
             return 3 * this.draggerSize;
         },
 
-        controlPoints() {
-            return this.$store.getters.itemControlPointsList;
-        },
-
         isItemConnector() {
             return isItemConnector(this.editBox);
         },
 
         shouldShowControlPoints() {
             return this.editBox.items.length === 1;
-        },
-
-        selectedConnectorPath() {
-            return this.$store.getters.selectedConnectorPath;
         },
 
         showPivot() {

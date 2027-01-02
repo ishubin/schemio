@@ -54,7 +54,7 @@ export default {
         incrementAcceleration: {type: Number, default: 0.15}
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('mouseup', this.onMouseUp);
     },
 

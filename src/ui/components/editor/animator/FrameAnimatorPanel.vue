@@ -479,7 +479,7 @@ export default {
         EditorEventBus.schemeRebased.$on(this.editorId, this.onSchemeRebased);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.schemeChangeCommitted.$off(this.editorId, this.onSchemeChange);
         EditorEventBus.historyRestored.$off(this.editorId, this.onHistoryRestored);
         EditorEventBus.item.changed.any.$off(this.editorId, this.onFramePlayerChanged);

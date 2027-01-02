@@ -5,7 +5,7 @@
     <div>
         <table class="properties-table">
             <tbody>
-                <template v-for="(arg, argName) in argsDefinition">
+                <template v-for="(arg, argName) in argsDefinition" :key="argName">
                     <tr v-if="argumentControlStates[argName] && !isDisabledScript(arg, argName) && !arg.hidden">
                         <template v-if="isRegularArg(arg)">
                             <td class="label" :class="{disabled: !argumentControlStates[argName].shown}" width="50%">

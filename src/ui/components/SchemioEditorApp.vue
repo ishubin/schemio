@@ -40,7 +40,7 @@
             @context-menu-requested="$emit('context-menu-requested', $event)"
             @new-diagram-requested-for-item="$emit('new-diagram-requested-for-item', $event)"
         >
-            <template slot="overlay">
+            <template v-slot:overlay>
                 <slot name="overlay"></slot>
             </template>
         </SchemeEditor>
@@ -83,7 +83,7 @@
             @context-menu-requested="$emit('context-menu-requested', $event)"
             @new-diagram-requested-for-item="$emit('new-diagram-requested-for-item', $event)"
         >
-            <template slot="overlay">
+            <template v-slot:overlay>
                 <slot name="overlay"></slot>
             </template>
         </SchemeEditor>
@@ -110,8 +110,11 @@
 
                     <span class="btn btn-secondary" @click="patch.detailsModalShown = true">Show Changes</span>
 
-                    <span v-if="overridePatchControls" v-for="patchControl in patchControls"
-                        class="btn" :class="patchControl.css" @click="patchControl.click()">{{ patchControl.name }}</span>
+                    <template v-for="(patchControl, patchControlIdx) in patchControls" :key="patchControlIdx">
+                        <span v-if="overridePatchControls"
+                            class="btn" :class="patchControl.css" @click="patchControl.click()"
+                            >{{ patchControl.name }}</span>
+                    </template>
 
                     <span v-if="!overridePatchControls" class="btn btn-primary" @click="applyPatch">Apply</span>
                     <span v-if="!overridePatchControls" class="btn btn-danger" @click="cancelPatch">Cancel</span>
@@ -193,7 +196,7 @@ export default{
         EditorEventBus.patchedSchemeUpdated.$on(this.editorId, this.onPatchedSchemeUpdated);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.patchedSchemeUpdated.$off(this.editorId, this.onPatchedSchemeUpdated);
     },
 

@@ -151,7 +151,7 @@ export default {
         EditorEventBus.item.custom.$on('mouse-out', this.editorId, this.item.id, this.onMouseOut);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.custom.$off('mouse-move', this.editorId, this.item.id, this.onMouseMove);
         EditorEventBus.item.custom.$off('mouse-down', this.editorId, this.item.id, this.onMouseDown);
         EditorEventBus.item.custom.$off('mouse-out', this.editorId, this.item.id, this.onMouseOut);

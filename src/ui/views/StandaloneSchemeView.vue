@@ -94,7 +94,7 @@ export default {
         EditorEventBus.item.userEvent.$on(this.editorId, this.onCustomShapeEvent);
         this.startStateLoop();
     },
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.screenTransformUpdated.$off(this.editorId, this.onScreenTransformUpdated);
         EditorEventBus.item.changed.any.$off(this.editorId, this.onAnyItemChanged);
         EditorEventBus.void.clicked.$off(this.editorId, this.onVoidClicked);

@@ -43,7 +43,7 @@ export default {
     beforeMount() {
         document.body.addEventListener('mousedown', this.onGlobalClick);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('mousedown', this.onGlobalClick);
         EditorEventBus.colorControlToggled.$emit(this.editorId, false);
     },

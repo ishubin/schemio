@@ -32,7 +32,7 @@ export default {
         document.body.addEventListener('click', this.onBodyClick);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('click', this.onBodyClick);
     },
 

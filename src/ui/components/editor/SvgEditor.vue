@@ -22,21 +22,23 @@
 
             <g v-if="mode === 'view' && schemeContainer">
                 <g data-type="scene-transform" :transform="transformSvg">
-                    <g v-for="item in schemeContainer.worldItems" class="item-container"
-                        v-if="item.visible && item.shape !== 'hud'"
-                        :class="'item-cursor-' + item.cursor">
-                        <ItemSvg
-                            :key="`${item.id}-${item.shape}-${textSelectionEnabled}-${itemsReloadKey}`"
-                            :item="item"
-                            :editorId="editorId"
-                            :mode="mode"
-                            :phantomItems="schemeContainer.phantomItems"
-                            :textSelectionEnabled="textSelectionEnabled"
-                            :patchIndex="patchIndex"
-                            :eventListener="eventListenerInterceptor"
-                            @component-load-requested="onComponentLoadRequested"
-                            @frame-animator="onFrameAnimatorEvent" />
-                    </g>
+                    <template v-for="item in schemeContainer.worldItems" :key="item.id">
+                        <g class="item-container"
+                            v-if="item.visible && item.shape !== 'hud'"
+                            :class="'item-cursor-' + item.cursor">
+                            <ItemSvg
+                                :key="`${item.id}-${item.shape}-${textSelectionEnabled}-${itemsReloadKey}`"
+                                :item="item"
+                                :editorId="editorId"
+                                :mode="mode"
+                                :phantomItems="schemeContainer.phantomItems"
+                                :textSelectionEnabled="textSelectionEnabled"
+                                :patchIndex="patchIndex"
+                                :eventListener="eventListenerInterceptor"
+                                @component-load-requested="onComponentLoadRequested"
+                                @frame-animator="onFrameAnimatorEvent" />
+                        </g>
+                    </template>
                     <g v-for="item in worldHighlightedItems" :transform="item.transform">
                         <path :d="item.path" :fill="item.fill" :stroke="item.stroke"
                             :stroke-width="`${item.strokeSize + 6/(item.scalingFactor*safeZoom)}px`"
@@ -47,23 +49,23 @@
                 </g>
 
                 <g>
-                    <g v-for="hud in schemeContainer.hudItems" v-if="hud.visible" :transform="createHUDTransform(hud)"
-                        :style="{'opacity': hud.opacity/100.0, 'mix-blend-mode': hud.blendMode}"
-                        >
-                        <ItemSvg
-                            v-for="item in hud.childItems"
-                            v-if="item.visible"
-                            :key="`${item.id}-${item.shape}-${textSelectionEnabled}-${itemsReloadKey}`"
-                            :item="item"
-                            :editorId="editorId"
-                            :textSelectionEnabled="textSelectionEnabled"
-                            :patchIndex="patchIndex"
-                            :mode="mode"
-                            :phantomItems="schemeContainer.phantomItems"
-                            :eventListener="eventListenerInterceptor"
-                            @component-load-requested="onComponentLoadRequested"
-                            @frame-animator="onFrameAnimatorEvent"/>
-                    </g>
+                    <template v-for="hud in schemeContainer.hudItems" :key="hud.id">
+                        <g v-if="hud.visible" :transform="createHUDTransform(hud)"
+                            :style="{'opacity': hud.opacity/100.0, 'mix-blend-mode': hud.blendMode}"
+                            >
+                            <template v-for="item in hud.childItems" :key="`${item.id}-${item.shape}-${textSelectionEnabled}-${itemsReloadKey}`"><ItemSvg
+                                v-if="item.visible"
+                                :item="item"
+                                :editorId="editorId"
+                                :textSelectionEnabled="textSelectionEnabled"
+                                :patchIndex="patchIndex"
+                                :mode="mode"
+                                :phantomItems="schemeContainer.phantomItems"
+                                :eventListener="eventListenerInterceptor"
+                                @component-load-requested="onComponentLoadRequested"
+                                @frame-animator="onFrameAnimatorEvent"/></template>
+                        </g>
+                    </template>
                 </g>
 
                 <g v-for="link, linkIndex in selectedItemLinks" data-preview-ignore="true">
@@ -80,7 +82,7 @@
                         </foreignObject>
 
                         <foreignObject :x="link.x + 16" :y="link.y - 11" :width="link.width" :height="link.height">
-                            <span class="item-link-title">{{link | formatLinkTitle}}</span>
+                            <span class="item-link-title">{{formatLinkTitle(link)}}</span>
                         </foreignObject>
                     </a>
                 </g>
@@ -118,35 +120,39 @@
 
 
                 <g data-type="scene-transform" :transform="transformSvg">
-                    <g v-for="item in schemeContainer.worldItems"
-                        v-if="item.visible"
-                        class="item-container"
-                        :class="'item-cursor-'+item.cursor">
-                        <ItemSvg
-                            :key="`${item.id}-${item.shape}-${itemsReloadKey}`"
-                            :item="item"
-                            :editorId="editorId"
-                            :patchIndex="patchIndex"
-                            :mode="mode"
-                            :phantomItems="schemeContainer.phantomItems"
-                            :eventListener="eventListenerInterceptor"
-                            />
-                    </g>
+                    <template v-for="item in schemeContainer.worldItems" :key="item.id">
+                        <g
+                            v-if="item.visible"
+                            class="item-container"
+                            :class="'item-cursor-'+item.cursor">
+                            <ItemSvg
+                                :key="`${item.id}-${item.shape}-${itemsReloadKey}`"
+                                :item="item"
+                                :editorId="editorId"
+                                :patchIndex="patchIndex"
+                                :mode="mode"
+                                :phantomItems="schemeContainer.phantomItems"
+                                :eventListener="eventListenerInterceptor"
+                                />
+                        </g>
+                    </template>
 
-                    <g v-for="item in schemeContainer.phantomItems.get(stateName)"
-                        v-if="item.visible"
-                        class="item-container"
-                        :class="'item-cursor-'+item.cursor">
-                        <ItemSvg
-                            :key="`${item.id}-${item.shape}-${itemsReloadKey}`"
-                            :item="item"
-                            :editorId="editorId"
-                            :patchIndex="patchIndex"
-                            :mode="mode"
-                            :phantomItems="schemeContainer.phantomItems"
-                            :eventListener="eventListenerInterceptor"
-                            />
-                    </g>
+                    <template v-for="item in schemeContainer.phantomItems.get(stateName)" :key="item.id">
+                        <g
+                            v-if="item.visible"
+                            class="item-container"
+                            :class="'item-cursor-'+item.cursor">
+                            <ItemSvg
+                                :key="`${item.id}-${item.shape}-${itemsReloadKey}`"
+                                :item="item"
+                                :editorId="editorId"
+                                :patchIndex="patchIndex"
+                                :mode="mode"
+                                :phantomItems="schemeContainer.phantomItems"
+                                :eventListener="eventListenerInterceptor"
+                                />
+                        </g>
+                    </template>
 
                     <g v-if="schemeContainer.activeBoundaryBox" data-preview-ignore="true">
                         <!-- Drawing boundary edit box -->
@@ -177,7 +183,7 @@
 
 
 
-                <g v-if="multiSelectBox">
+                <g v-if="multiSelectBox.isShown">
                     <rect class="multi-select-box"
                         :x="_x(multiSelectBox.x)"
                         :y="_y(multiSelectBox.y)"
@@ -307,6 +313,10 @@ export default {
 
         EditorEventBus.component.destroyed.$on(this.editorId, this.onComponentDestroyed);
         EditorEventBus.phantomItems.changed.$on(this.editorId, this.onPhantomItemsChanged);
+
+        EditorEventBus.multiSelectBoxUpdated.$on(this.editorId, this.onMultiSelectBoxUpdated);
+        EditorEventBus.snapperUpdated.$on(this.editorId, this.onSnapperUpdated);
+        EditorEventBus.snappersCleared.$on(this.editorId, this.onSnappersCleared);
     },
 
     mounted() {
@@ -339,7 +349,7 @@ export default {
         }
     },
 
-    beforeDestroy(){
+    beforeUnmount(){
         this.highlightAnimated = true;
         window.removeEventListener('message', this.onExternalMessage);
         window.removeEventListener("resize", this.updateSvgSize);
@@ -365,6 +375,10 @@ export default {
         EditorEventBus.component.loadRequested.any.$off(this.editorId, this.onComponentLoadRequested);
         EditorEventBus.component.destroyed.$off(this.editorId, this.onComponentDestroyed);
         EditorEventBus.phantomItems.changed.$off(this.editorId, this.onPhantomItemsChanged);
+
+        EditorEventBus.multiSelectBoxUpdated.$off(this.editorId, this.onMultiSelectBoxUpdated);
+        EditorEventBus.snapperUpdated.$off(this.editorId, this.onSnapperUpdated);
+        EditorEventBus.snappersCleared.$off(this.editorId, this.onSnappersCleared);
 
         if (this.mode === 'view') {
             this.destroyUserKeyBinders();
@@ -426,10 +440,47 @@ export default {
                 mouseMove: (event, componentItem) => {
                     this.onEventListenerInterceptorMouseEvent('mouse-move', event, componentItem);
                 }
-            }
+            },
+
+            multiSelectBox: {
+                isShown: false,
+                x: 0, y: 0, w: 0, h: 0
+            },
+
+            horizontalSnapper: null,
+            verticalSnapper: null
         };
     },
     methods: {
+        onMultiSelectBoxUpdated(isShown, x, y, w, h) {
+            this.multiSelectBox.isShown = isShown;
+            this.multiSelectBox.x = x;
+            this.multiSelectBox.y = y;
+            this.multiSelectBox.w = w;
+            this.multiSelectBox.h = h;
+        },
+
+        onSnapperUpdated(snapperType, value) {
+            if (snapperType === 'horizontal') {
+                this.horizontalSnapper = { value };
+            } else if (snapperType === 'vertical') {
+                this.verticalSnapper = { value };
+            }
+        },
+
+        onSnappersCleared() {
+            this.horizontalSnapper = null;
+            this.verticalSnapper = null;
+        },
+
+        formatLinkTitle(link) {
+            if (link.title) {
+                return link.title;
+            } else {
+                return link.url;
+            }
+        },
+
         onPhantomItemsChanged() {
             this.$forceUpdate();
         },
@@ -705,7 +756,12 @@ export default {
                             type: 'control-point',
                             controlPoint: {
                                 pointId: controlPointId,
-                                item
+                                item,
+                                // the handle circle carries the exact point position in cx/cy
+                                // this is needed in StateDragItem when dragging control point.
+                                // It uses x, y for initiating original position
+                                x: parseFloat(element.getAttribute('cx')),
+                                y: parseFloat(element.getAttribute('cy'))
                             }
                         };
                     }
@@ -1444,28 +1500,9 @@ export default {
             let y = Math.ceil(this.schemeContainer.screenTransform.y % zSnap) - zSnap;
             return `translate(${x} ${y})`;
         },
-        multiSelectBox() {
-            return this.$store.getters.multiSelectBox;
-        },
-        horizontalSnapper() {
-            return this.$store.getters.horizontalSnapper;
-        },
-        verticalSnapper() {
-            return this.$store.getters.verticalSnapper;
-        },
-
         shouldShowDropMask() {
             return this.$store.getters.isDraggingItemCreation;
         },
-    },
-    filters: {
-        formatLinkTitle(link) {
-            if (link.title) {
-                return link.title;
-            } else {
-                return link.url;
-            }
-        }
     },
     watch: {
         textSelectionEnabled(isEnabled) {

@@ -102,7 +102,7 @@ export default {
         this.y = clampModalPosition(y, 40, window.innerHeight, MIN_OVERLAP);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.removeEventListener('keydown', this.onKeyPress);
     },
 

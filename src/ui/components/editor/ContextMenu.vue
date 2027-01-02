@@ -59,7 +59,7 @@ export default {
         }
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         document.body.removeEventListener('mousedown', this.onDocumentClick);
         document.body.removeEventListener('touchmove', this.onDocumentClick);
         document.body.removeEventListener('touchstart', this.onDocumentClick);

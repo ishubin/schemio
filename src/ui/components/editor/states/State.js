@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import myMath from '../../../myMath';
-import StoreUtils from '../../../store/StoreUtils';
 import '../../../typedef';
 import {forEach} from '../../../collections';
 import { Keys } from '../../../events';
@@ -12,6 +11,7 @@ import SchemeContainer from '../../../scheme/SchemeContainer';
 import EditorEventBus from '../EditorEventBus';
 
 const SUB_STATE_STACK_LIMIT = 10;
+const IS_DISPLAYED = true;
 
 const zoomOptions = [ 0.1, 0.25, 0.35, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 5, 7.5, 10 ];
 const MAX_TRACK_MOUSE_POSITIONS = 5;
@@ -229,7 +229,7 @@ class State {
         }
         this.subState = newSubState;
         this.subState.listener = this.listener;
-        this.store.dispatch('setEditorSubStateName', this.subState ? this.subState.name : 'null');
+        EditorEventBus.editorSubStateNameUpdated.$emit(this.editorId, this.subState ? this.subState.name : 'null');
         this.listener.onSubStateMigrated();
     }
 
@@ -237,7 +237,7 @@ class State {
         if (this.previousSubStates.length > 0) {
             this.subState = this.previousSubStates.pop();
             this.subState.listener = this.listener;
-            this.store.dispatch('setEditorSubStateName', this.subState ? this.subState.name : 'null');
+            EditorEventBus.editorSubStateNameUpdated.$emit(this.editorId, this.subState ? this.subState.name : 'null');
             this.listener.onSubStateMigrated();
         }
     }
@@ -568,7 +568,7 @@ class State {
         }
 
         if (horizontalSnapper) {
-            StoreUtils.setItemSnapper(this.store, horizontalSnapper.snapper);
+            EditorEventBus.snapperUpdated.$emit(this.editorId, 'horizontal', horizontalSnapper.snapper.value);
             snappedDy = horizontalSnapper.dy;
         } else if (this.store.state.snap.grid) {
             //snap to grid
@@ -584,7 +584,7 @@ class State {
         }
 
         if (verticalSnapper) {
-            StoreUtils.setItemSnapper(this.store, verticalSnapper.snapper);
+            EditorEventBus.snapperUpdated.$emit(this.editorId, 'vertical', verticalSnapper.snapper.value);
             snappedDx = verticalSnapper.dx;
         } else if (this.store.state.snap.grid) {
             //snap to grid
@@ -713,7 +713,7 @@ export class MultiSelectState extends SubState {
         super(parentState, 'multi-select');
         this.clickedObject = null;
         this.shouldSelectOnlyOne = false;
-        this.multiSelectBox = {x, y, w: 0, h: 0};
+        this.box = {x, y, w: 0, h: 0};
         this.originalClickPoint = {x, y, mx, my};
         this.item = parentState.item;
         this.schemeContainer = parentState.schemeContainer;
@@ -727,25 +727,25 @@ export class MultiSelectState extends SubState {
         }
 
         if (x > this.originalClickPoint.x) {
-            this.multiSelectBox.x = this.originalClickPoint.x;
-            this.multiSelectBox.w = x - this.originalClickPoint.x;
+            this.box.x = this.originalClickPoint.x;
+            this.box.w = x - this.originalClickPoint.x;
         } else {
-            this.multiSelectBox.x = x;
-            this.multiSelectBox.w = this.originalClickPoint.x - x;
+            this.box.x = x;
+            this.box.w = this.originalClickPoint.x - x;
         }
         if (y > this.originalClickPoint.y) {
-            this.multiSelectBox.y = this.originalClickPoint.y;
-            this.multiSelectBox.h = y - this.originalClickPoint.y;
+            this.box.y = this.originalClickPoint.y;
+            this.box.h = y - this.originalClickPoint.y;
         } else {
-            this.multiSelectBox.y = y;
-            this.multiSelectBox.h = this.originalClickPoint.y - y;
+            this.box.y = y;
+            this.box.h = this.originalClickPoint.y - y;
         }
-        StoreUtils.setMultiSelectBox(this.store, this.multiSelectBox);
+        EditorEventBus.multiSelectBoxUpdated.$emit(this.editorId, IS_DISPLAYED, this.box.x, this.box.y, this.box.w, this.box.h);
     }
 
     mouseUp(x, y, mx, my, object, event) {
-        this.selectorCallback(this.multiSelectBox, isMultiSelectKey(event));
-        StoreUtils.setMultiSelectBox(this.store, null);
+        this.selectorCallback(this.box, isMultiSelectKey(event));
+        EditorEventBus.multiSelectBoxUpdated.$emit(this.editorId, !IS_DISPLAYED);
         this.migrateToPreviousSubState();
     }
 }

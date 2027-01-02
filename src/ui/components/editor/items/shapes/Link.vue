@@ -89,7 +89,7 @@ export default {
         EditorEventBus.item.custom.$on('mouse-down', this.editorId, this.item.id, this.onLinkClick);
         EditorEventBus.item.changed.specific.$on(this.editorId, this.item.id, this.onItemChanged);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.custom.$off('mouse-down', this.editorId, this.item.id, this.onLinkClick);
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChanged);
     },

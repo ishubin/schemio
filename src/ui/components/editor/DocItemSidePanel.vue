@@ -39,12 +39,14 @@
                         <span v-if="tab.count">({{tab.count}})</span>
                     </div>
                 </li>
-                <li v-for="itemTextSlotTab in itemTextSlotsAvailable" v-if="mode === 'edit'">
-                    <span class="tab"
-                        :class="{active: currentTab === itemTextSlotTab.tabName}"
-                        @click="changeTab(itemTextSlotTab.tabName)"
-                        >&#167; {{itemTextSlotTab.slotName}}</span>
-                </li>
+                <template v-for="itemTextSlotTab in itemTextSlotsAvailable" :key="itemTextSlotTab.tabName">
+                    <li v-if="mode === 'edit'">
+                        <span class="tab"
+                            :class="{active: currentTab === itemTextSlotTab.tabName}"
+                            @click="changeTab(itemTextSlotTab.tabName)"
+                            >&#167; {{itemTextSlotTab.slotName}}</span>
+                    </li>
+                </template>
                 <li v-if="mode !== 'view' && selectedTemplateRef && selectedTemplateRootItemId">
                     <span class="tab"
                         :class="{active: currentTab === 'template'}"
@@ -116,22 +118,22 @@
                     </div>
 
                     <div>
-                        <TextSlotProperties v-for="itemTextSlot in itemTextSlotsAvailable" v-if="mode === 'edit' && currentTab === itemTextSlot.tabName"
-                            :key="`text-slot-${itemTextSlot.item.id}-${itemTextSlot.slotName}`"
-                            :editorId="editorId"
-                            :item="itemTextSlot.item"
-                            :slot-name="itemTextSlot.slotName"
-                            @moved-to-slot="onTextSlotMoved(itemTextSlot.item, itemTextSlot.slotName, $event);"
-                            @property-changed="onTextPropertyChanged(itemTextSlot.slotName, $event.name, $event.value)"
-                            />
-                        <component
-                            v-for="tab in extraTabs"
-                            v-if="currentTab === `extra:${tab.name}`"
-                            :key="`tab-${currentTab}`"
-                            :is="tab.component"
-                            :mode="mode"
-                            @tab-event="$emit('custom-tab-event', $event)"
-                        />
+                        <template v-for="itemTextSlot in itemTextSlotsAvailable" :key="`text-slot-${itemTextSlot.item.id}-${itemTextSlot.slotName}`">
+                            <TextSlotProperties
+                                v-if="mode === 'edit' && currentTab === itemTextSlot.tabName"
+                                :editorId="editorId"
+                                :item="itemTextSlot.item"
+                                :slot-name="itemTextSlot.slotName"
+                                @moved-to-slot="onTextSlotMoved(itemTextSlot.item, itemTextSlot.slotName, $event);"
+                                @property-changed="onTextPropertyChanged(itemTextSlot.slotName, $event.name, $event.value)"/>
+                        </template>
+                        <template v-for="tab in extraTabs" :key="`tab-${currentTab}`">
+                            <component
+                                v-if="currentTab === `extra:${tab.name}`"
+                                :is="tab.component"
+                                :mode="mode"
+                                @tab-event="$emit('custom-tab-event', $event)"/>
+                        </template>
                     </div>
                 </div>
             </div>

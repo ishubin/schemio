@@ -102,11 +102,13 @@
                             <NumberTextfield :value="textSlot.lineHeight" :step="0.1" @changed="emitTextSlotPropertyChange('lineHeight', $event)" :min="0" :softMax="10" :slider="true"/>
                         </td>
                     </tr>
-                    <tr v-for="availableTextSlot in availableTextSlots" v-if="slotName !== availableTextSlot && !textSlotTabsDisabled">
-                        <td colspan="2">
-                            <span class="btn btn-secondary" style="width: 100%" @click="onMoveToSlotClicked(availableTextSlot)">Move to "{{availableTextSlot}}" slot</span>
-                        </td>
-                    </tr>
+                    <template v-for="availableTextSlot in availableTextSlots" :key="availableTextSlot">
+                        <tr v-if="slotName !== availableTextSlot && !textSlotTabsDisabled">
+                            <td colspan="2">
+                                <span class="btn btn-secondary" style="width: 100%" @click="onMoveToSlotClicked(availableTextSlot)">Move to "{{availableTextSlot}}" slot</span>
+                            </td>
+                        </tr>
+                    </template>
                 </tbody>
             </table>
 
@@ -131,7 +133,7 @@ export default {
     beforeMount() {
         EditorEventBus.item.changed.specific.$on(this.editorId, this.item.id, this.onItemChanged);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.item.changed.specific.$off(this.editorId, this.item.id, this.onItemChanged);
     },
     data() {

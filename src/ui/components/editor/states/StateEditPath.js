@@ -7,7 +7,7 @@ import {SubState, DragScreenState, MultiSelectState, isEventMiddleClick, isEvent
 import utils from '../../../utils';
 import myMath from '../../../myMath.js';
 import { Keys } from '../../../events.js';
-import StoreUtils from '../../../store/StoreUtils.js';
+import EditorEventBus from '../EditorEventBus.js';
 import { localPointOnItem, localPointOnItemToLocalPointOnOtherItem, worldPointOnItem } from '../../../scheme/ItemMath.js';
 import { convertCurvePointToItemScale, convertCurvePointToRelative, PATH_POINT_CONVERSION_SCALE } from '../items/shapes/StandardCurves.js';
 import History from '../../../history/History.js';
@@ -427,7 +427,7 @@ class CreatingPathState extends SubState {
     }
 
     mouseMove(x, y, mx, my, object, event) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
         if (this.item.shapeProps.paths.length > this.pathId && this.item.shapeProps.paths[this.pathId].points.length > 0) {
             const pointId = this.item.shapeProps.paths[this.pathId].points.length - 1;
             const point = this.item.shapeProps.paths[this.pathId].points[pointId];
@@ -456,7 +456,7 @@ class CreatingPathState extends SubState {
     }
 
     mouseUp(x, y, mx, my, object, event) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
         this.mouseIsDown = false;
         if (this.shouldClosePath) {
             this.item.shapeProps.paths[this.pathId].closed = true;
@@ -556,7 +556,7 @@ class DragObjectState extends SubState {
             return;
         }
 
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
 
         if (this.draggedObject.type === 'path-point' || this.draggedObject.type === 'path-segment') {
             this.handleAllSelectedPoints(x, y);
@@ -567,7 +567,7 @@ class DragObjectState extends SubState {
 
     mouseUp(x, y, mx, my, object, event) {
         this.parentState.historyCommit();
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
         this.migrateToPreviousSubState();
     }
 
@@ -662,7 +662,7 @@ class DragObjectState extends SubState {
     }
 
     handleAllSelectedPoints(x, y) {
-        StoreUtils.clearItemSnappers(this.store);
+        EditorEventBus.snappersCleared.$emit(this.editorId);
         if (!this.worldSelectedPoints || this.worldSelectedPoints.length === 0) {
             return;
         }
@@ -1572,11 +1572,11 @@ export default class StateEditPath extends State {
         const localPoint = this.schemeContainer.localPointOnItem(snappedWorldX, snappedWorldY, this.item);
         if (horizontalSnapper) {
             localPoint.y = horizontalSnapper.localValue;
-            StoreUtils.setItemSnapper(this.store, horizontalSnapper);
+            EditorEventBus.snapperUpdated.$emit(this.editorId, 'horizontal', horizontalSnapper.value);
         }
         if (verticalSnapper) {
             localPoint.x = verticalSnapper.localValue;
-            StoreUtils.setItemSnapper(this.store, verticalSnapper);
+            EditorEventBus.snapperUpdated.$emit(this.editorId, 'vertical', verticalSnapper.value);
         }
 
         const x = this.round(localPoint.x);

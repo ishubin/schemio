@@ -4,15 +4,14 @@
 
 // This is an entry point for schemio bundle that is used for FS based Schemio app
 
-import Vue from 'vue';
-import VueRouter from 'vue-router';
+import { createApp } from 'vue';
+import { createRouter, createWebHistory } from 'vue-router';
 import App from './app/App.vue';
 import FolderView from './app/view/FolderView.vue';
 import SearchView from './app/view/SearchView.vue';
 import AboutView from './app/view/AboutView.vue';
 import SchemeEditorWebView from './app/view/SchemeEditorWebView.vue';
 import NotFoundView from './app/view/NotFoundView.vue';
-import { applyVueFilters } from './vue.filters';
 import Header from './app/components/Header.vue';
 import Footer from './app/components/Footer.vue';
 import { fsClientProvider } from './app/client/fsClient';
@@ -26,12 +25,6 @@ import store from './store/Store.js';
 import { generateSchemePatch } from './scheme/patching/SchemePatch.js';
 
 const sanitizeHtml = require('sanitize-html');
-
-Vue.use(VueRouter);
-applyVueFilters(Vue);
-
-Vue.component('schemio-header', Header);
-Vue.component('schemio-footer', Footer);
 
 const routePrefix = document.body.getAttribute('data-route-prefix') || '';
 
@@ -60,19 +53,23 @@ const routes = [
     route('NotFoundView',               `${routePrefix}/not-found`,        NotFoundView),
     route('HomeView',                   rootPath,                          FolderView, {clientProvider: fsClientProvider}),
     route('SearchView',                 `${routePrefix}/search`,           SearchView, {clientProvider: fsClientProvider}),
-    route('FolderView',                 `${routePrefix}/f/*`,              FolderView, {clientProvider: fsClientProvider}),
+    route('FolderView',                 `${routePrefix}/f/:pathMatch(.*)*`, FolderView, {clientProvider: fsClientProvider}),
     { path: '/', redirect: rootPath},
-    { path: '*', redirect: `${routePrefix}/not-found`}
+    { path: '/:pathMatch(.*)*', redirect: `${routePrefix}/not-found`}
 ];
 
 
-const router = new VueRouter({
-    mode: 'history',
+const router = createRouter({
+    history: createWebHistory(),
     routes: routes,
 });
+// vue-router 4 removed router.mode; app code reads this.$router.mode
+router.mode = 'history';
 
 
-new Vue(Vue.util.extend({
-    router,
-    store,
-}, App)).$mount('#app');
+const app = createApp(App);
+app.use(store);
+app.use(router);
+app.component('schemio-header', Header);
+app.component('schemio-footer', Footer);
+app.mount('#app');

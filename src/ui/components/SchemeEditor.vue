@@ -119,7 +119,7 @@
                     @mouse-double-click="mouseDoubleClick"
                     @svg-size-updated="onSvgSizeUpdated"
                     >
-                    <g slot="scene-transform">
+                    <template v-slot:scene-transform>
                         <EditBox  v-if="schemeContainer.editBox && state !== 'editPath' && state !== 'cropImage' && state !== 'imageBox' && !inPlaceTextEditor.shown"
                             :key="`edit-box-${editorRevision}-${schemeContainer.editBox.id}`"
                             :useFill="state !== 'pickElement' && editBoxUseFill"
@@ -175,9 +175,9 @@
                                 :boundary-box-color="schemeContainer.scheme.style.boundaryBoxColor"
                                 :control-points-color="schemeContainer.scheme.style.controlPointsColor"/>
                         </g>
-                    </g>
+                    </template>
 
-                    <template slot="overlay">
+                    <template v-slot:overlay>
                         <div v-if="state === 'pickElement'" class="editor-top-hint-label">Click any element to pick it</div>
 
                         <FloatingHelperPanel v-if="floatingHelperPanel.shown && floatingHelperPanel.item"
@@ -229,7 +229,7 @@
                     @compiler-error="onCompilerError"
                     >
 
-                    <template slot="overlay">
+                    <template v-slot:overlay>
                         <div v-if="mode === 'view' && textSelectionEnabled" class="editor-top-hint-label">
                             You can select any text, but you cannot interact with items
                             <span class="btn btn-primary" @click="textSelectionEnabled = false">Cancel</span>
@@ -717,6 +717,7 @@ export default {
                 onItemChanged,
                 onItemsHighlighted,
                 onSubStateMigrated,
+                isConnectorProposedDestinationShown: () => this.connectorProposedDestination.shown,
             }),
             dragItem: new StateDragItem(this.editorId, this.$store, {
                 onCancel: () => {
@@ -784,19 +785,21 @@ export default {
         EditorEventBus.elementPick.canceled.$on(this.editorId, this.onElementPickCanceled);
         EditorEventBus.screenTransformUpdated.$on(this.editorId, this.onScreenTransformUpdated);
         EditorEventBus.editorResized.$on(this.editorId, this.onWindowResize);
+        EditorEventBus.editorSubStateNameUpdated.$on(this.editorId, this.onEditorSubStateNameUpdated);
         EditorEventBus.schemeRebased.$on(this.editorId, this.rebaseScheme);
         EditorEventBus.editBox.fillDisabled.$on(this.editorId, this.onEditBoxFillDisabled);
         EditorEventBus.editBox.fillEnabled.$on(this.editorId, this.onEditBoxFillEnabled);
         EditorEventBus.item.userEvent.$on(this.editorId, this.onCustomShapeEvent);
         EditorEventBus.exportSchemeAsPicture.$on(this.editorId, this.onExportSchemeAsPictureRequested);
         EditorEventBus.connectorRequested.$on(this.editorId, this.onConnectorRequested);
+        EditorEventBus.connectorProposedDestinationUpdated.$on(this.editorId, this.onConnectorProposedDestinationUpdated);
         EditorEventBus.editBox.regenerate.$on(this.editorId, this.regenerateEditBox);
         EditorEventBus.scriptLog.$on(this.editorId, this.onScriptLog);
         EditorEventBus.editorScript.executeRequested.$on(this.editorId, this.onEditorScriptExecuteRequested);
         registerKeyPressHandler(this.keyPressHandler);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
         EditorEventBus.schemeChangeCommitted.$off(this.editorId, this.onSchemeChangeCommitted);
         EditorEventBus.item.clicked.any.$off(this.editorId, this.onAnyItemClicked);
         EditorEventBus.item.changed.any.$off(this.editorId, this.onAnyItemChanged);
@@ -809,12 +812,14 @@ export default {
         EditorEventBus.elementPick.canceled.$off(this.editorId, this.onElementPickCanceled);
         EditorEventBus.screenTransformUpdated.$off(this.editorId, this.onScreenTransformUpdated);
         EditorEventBus.editorResized.$off(this.editorId, this.onWindowResize);
+        EditorEventBus.editorSubStateNameUpdated.$off(this.editorId, this.onEditorSubStateNameUpdated);
         EditorEventBus.schemeRebased.$off(this.editorId, this.rebaseScheme);
         EditorEventBus.editBox.fillDisabled.$off(this.editorId, this.onEditBoxFillDisabled);
         EditorEventBus.editBox.fillEnabled.$off(this.editorId, this.onEditBoxFillEnabled);
         EditorEventBus.item.userEvent.$off(this.editorId, this.onCustomShapeEvent);
         EditorEventBus.exportSchemeAsPicture.$off(this.editorId, this.onExportSchemeAsPictureRequested);
         EditorEventBus.connectorRequested.$off(this.editorId, this.onConnectorRequested);
+        EditorEventBus.connectorProposedDestinationUpdated.$off(this.editorId, this.onConnectorProposedDestinationUpdated);
         EditorEventBus.editBox.regenerate.$off(this.editorId, this.regenerateEditBox);
         EditorEventBus.scriptLog.$off(this.editorId, this.onScriptLog);
         EditorEventBus.editorScript.executeRequested.$off(this.editorId, this.onEditorScriptExecuteRequested);
@@ -845,6 +850,7 @@ export default {
             cursorY: 0,
 
             state: 'interact',
+            editorSubStateName: null,
             userEventBus: new UserEventBus(this.editorId),
 
             // used for triggering update of some ui components on undo/redo due to scheme reload
@@ -934,6 +940,14 @@ export default {
                 y: 0
             },
 
+            connectorProposedDestination: {
+                shown: false,
+                connectorItemId: null,
+                mx: 0,
+                my: 0,
+                primaryShapeId: null,
+            },
+
             // When an item is selected - we want to display additional tabs for it
             itemTextSlotsAvailable: [],
 
@@ -1015,6 +1029,10 @@ export default {
     methods: {
         updateEditorRevision() {
             this.editorRevision++;
+        },
+
+        onEditorSubStateNameUpdated(stateName) {
+            this.editorSubStateName = stateName;
         },
 
         onScriptLog(type, message) {
@@ -2370,7 +2388,17 @@ export default {
         },
 
         closeConnectorProposedDestination() {
-            StoreUtils.disableProposeConnectorDestinationItems(this.$store);
+            EditorEventBus.connectorProposedDestinationUpdated.$emit(this.editorId, false);
+        },
+
+        onConnectorProposedDestinationUpdated(isShown, connectorItemId = null, mx = 0, my = 0, primaryShapeId = null) {
+            this.connectorProposedDestination = {
+                shown: isShown,
+                connectorItemId,
+                mx,
+                my,
+                primaryShapeId,
+            };
         },
 
         /**
@@ -3319,7 +3347,7 @@ export default {
                 const item = this.schemeContainer.selectedItems[0];
                 if (item.shape === 'connector') {
                     // updating selected connector highlight path
-                    StoreUtils.setSelectedConnector(this.$store, item);
+                    EditorEventBus.selectedConnectorRefreshRequested.$emit(this.editorId, item.id);
                 }
             }
         },
@@ -3523,20 +3551,12 @@ export default {
             }
         },
 
-        connectorProposedDestination() {
-            return this.$store.getters.connectorProposedDestination;
-        },
-
         statusMessage() {
             return this.$store.getters.statusMessage;
         },
 
         apiClient() {
             return this.$store.getters.apiClient;
-        },
-
-        editorSubStateName() {
-            return this.$store.getters.editorSubStateName;
         },
 
         assetsPath() {
