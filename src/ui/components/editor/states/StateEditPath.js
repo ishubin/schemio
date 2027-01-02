@@ -389,13 +389,17 @@ class CreatingPathState extends SubState {
         const points = this.item.shapeProps.paths[this.pathId].points;
 
         const convertedCurvePoint = convertCurvePointToRelative({
+            id: shortid.generate(),
             x: snappedCurvePoint.x,
             y: snappedCurvePoint.y,
             t: 'L'
         }, this.item.area.w, this.item.area.h);
 
         if (points.length === 0) {
-            points.push({...convertedCurvePoint, id: shortid.generate});
+            points.push({
+                ...convertedCurvePoint,
+                id: shortid.generate()
+            });
         } else {
             const pointId = points.length - 1;
             points[pointId].x = convertedCurvePoint.x;
